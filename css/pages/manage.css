@@ -1,0 +1,40 @@
+.station-manage {
+    border-top: 1px solid var(--line);
+    padding: 16px 0;
+}
+.station-manage-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.station-manage-head b {
+    font-size: 14px;
+}
+.camera-chips {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+}
+.chip {
+    background: #f0f3f8;
+    border-radius: 7px;
+    padding: 6px 9px;
+    font-size: 11px;
+}
+.chip button {
+    border: 0;
+    background: transparent;
+    color: #a23c36;
+    font-weight: 800;
+}
+.add-camera {
+    display: flex;
+    gap: 7px;
+    margin-top: 12px;
+}
+.add-camera input {
+    max-width: 210px;
+    margin: 0;
+    padding: 8px;
+}
