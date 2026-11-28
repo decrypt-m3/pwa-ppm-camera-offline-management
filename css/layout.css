@@ -127,6 +127,9 @@ h2 {
 .mobile-nav {
     display: none;
 }
+.mobile-footer {
+    display: none;
+}
 .toast {
     position: fixed;
     bottom: 24px;
@@ -158,7 +161,17 @@ h2 {
         display: none;
     }
     main {
-        padding: 24px 16px 90px;
+        padding: 24px 16px 100px;
+    }
+    .mobile-footer {
+        display: block;
+        text-align: center;
+        font-size: 11px;
+        color: #8792a5;
+        line-height: 1.6;
+        margin-top: 24px;
+        padding: 16px 12px 8px;
+        border-top: 1px solid var(--line);
     }
     .pagehead {
         align-items: flex-start;
