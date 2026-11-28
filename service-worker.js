@@ -3,7 +3,7 @@
  * Caches the app files so the interface can open while offline.
  * Update CACHE_NAME when you publish a new version of the app.
  */
-const CACHE_NAME = "ppm-camera-management-v6";
+const CACHE_NAME = "ppm-camera-management-v7";
 
 const APP_FILES = [
     "./",
