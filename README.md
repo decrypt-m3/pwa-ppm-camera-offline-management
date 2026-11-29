@@ -10,9 +10,10 @@ The application runs directly in your browser and stores all records locally on 
 
 - **Centralized Camera Inventory:** Preloaded with **2,100 cameras across 10 stations** (`M`, `L`, `K`, `D`, `G`, `E`, `ESQ`, `ROAD#1`, `SSA`, and `D GATE`), including camera IDs and location descriptions—without storing sensitive network credentials.
 - **Live Maintenance Dashboard:** Provides an immediate overview of total stations, registered cameras, cameras cleaned today, and saved maintenance reports.
-- **Field Cleaning Checklist:** Allows technicians to filter cameras by station, search by camera number or location, select multiple units at once, and log the date of cleaning.
+- **Field Cleaning Checklist:** Allows technicians to pick one **or more stations** at once, search by camera number or location, select multiple units, and log the date of cleaning. Selecting several stations produces one combined report with a subtotal per station.
+- **Easy Navigation:** Tap the header, or use the floating ↑ button on the Dashboard and Checklist, to jump back to the top.
 - **Instant WhatsApp Reporting:** Automatically formats completed cleaning sessions into standardized maintenance reports ready to copy or share directly via WhatsApp.
-- **Searchable Cleaning History:** Maintains a log of past maintenance sessions so supervisors and technicians can review previous work or re-share historical reports anytime.
+- **Searchable Cleaning History:** Maintains a log of past maintenance sessions. Filter by text or **date range**, re-copy old reports, **edit** a saved report (stations, cameras, date) or delete it.
 - **PIN-Protected Administration & Backups:** Includes restricted access for adding/editing stations and cameras, exporting cleaning logs, and creating full system backups.
 
 ---

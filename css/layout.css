@@ -251,3 +251,40 @@ h2 {
     font-weight: 600;
     color: #5b6b82;
 }
+
+/* Clickable header (scrolls to top) */
+.topbar {
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.topbar:focus-visible {
+    outline: 3px solid #7da4f8;
+    outline-offset: -3px;
+}
+
+/* Floating "scroll to top" button */
+.scroll-top {
+    position: fixed;
+    right: 20px;
+    bottom: 24px;
+    width: 52px;
+    height: 52px;
+    min-height: 52px;
+    padding: 0;
+    border: 0;
+    border-radius: 50% !important;
+    background: var(--blue);
+    color: white;
+    font-size: 26px;
+    line-height: 1;
+    box-shadow: 0 6px 16px rgba(16, 35, 63, 0.35);
+    z-index: 7;
+}
+@media (max-width: 800px) {
+    .scroll-top {
+        right: 14px;
+        /* sits above the bottom navigation bar */
+        bottom: calc(72px + 16px + env(safe-area-inset-bottom));
+    }
+}

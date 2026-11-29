@@ -3,3 +3,50 @@
     align-items: center;
     gap: 8px;
 }
+
+/* Search + date filters */
+.history-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 190px 190px auto;
+    gap: 12px;
+    align-items: end;
+    margin-bottom: 10px;
+}
+.history-filters > * {
+    min-width: 0;   /* lets date inputs shrink inside the grid instead of overflowing */
+}
+.history-filters .search {
+    max-width: none;
+}
+.history-filters label input {
+    margin-top: 7px;
+}
+.history-count {
+    margin-bottom: 8px;
+}
+
+/* Items can now hold more buttons and per-station lines */
+.history-item > div:first-child {
+    flex: 1;
+    min-width: 0;
+}
+.history-group {
+    display: block;
+    margin-top: 2px;
+}
+
+@media (max-width: 800px) {
+    .history-filters {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .history-filters .search,
+    .history-filters button {
+        grid-column: 1 / -1;
+    }
+    .history-item {
+        flex-wrap: wrap;
+    }
+    .history-item > div:last-child {
+        flex-wrap: wrap;
+    }
+}

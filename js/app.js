@@ -122,10 +122,15 @@ function connectNavigation() {
 }
 
 function connectChecklistButtons() {
-    getElement("stationSelect").addEventListener("change", () => {
-        window.ppmcamera.selectedCameraIds.clear();
-        getElement("reportPanel").classList.add("hidden");
+    // A report goes out of date if the date changes, so hide it until regenerated.
+    // Cleaning date is intentionally read-only; it is set automatically.
+    getElement("cleanDate").readOnly = true;
+
+    getElement("cancelEdit").addEventListener("click", () => {
+        exitEditMode();
+        renderStationPicker();
         renderCameraChecklist();
+        showToast("Edit cancelled.");
     });
 
     getElement("cameraSearch").addEventListener("input", renderCameraChecklist);
@@ -136,13 +141,17 @@ function connectChecklistButtons() {
 
 function connectReportButtons() {
     getElement("copyReport").addEventListener("click", copyCleaningReport);
-    getElement("shareReport").addEventListener("click", shareCleaningReport);
+    getElement("sendReport").addEventListener("click", shareCleaningReport);
+    getElement("closeReport").addEventListener("click", closeCleaningReport);
     getElement("saveReport").addEventListener("click", saveCleaningReport);
 }
 
 function connectManagementButtons() {
     getElement("addStation").addEventListener("click", addStation);
     getElement("historySearch").addEventListener("input", renderHistory);
+    getElement("historyFrom").addEventListener("change", renderHistory);
+    getElement("historyTo").addEventListener("change", renderHistory);
+    getElement("clearHistoryFilters").addEventListener("click", clearHistoryFilters);
 }
 
 function connectBackupButtons() {
@@ -216,6 +225,7 @@ async function startApplication() {
         connectReportButtons();
         connectManagementButtons();
         connectBackupButtons();
+        setupScrollControls();
 
         await window.ppmcamera.refreshData();
         renderCameraChecklist();

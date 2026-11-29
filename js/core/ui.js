@@ -37,8 +37,17 @@ function navigateTo(viewName) {
         button.classList.toggle("active", button.dataset.view === viewName);
     });
 
-    if (viewName === "clean") renderCameraChecklist();
+    // Leaving the checklist ends "edit saved report" mode.
+    if (viewName !== "clean" && window.ppmcamera.editingSession) {
+        exitEditMode();
+    }
+
+    if (viewName === "clean") {
+        renderStationPicker();
+        renderCameraChecklist();
+    }
     if (viewName === "history") renderHistory();
 
     window.scrollTo(0, 0);
+    updateScrollTopButton();
 }

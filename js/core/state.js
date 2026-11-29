@@ -6,8 +6,15 @@ window.ppmcamera = {
     stations: [],
     cameras: [],
     sessions: [],
+
+    // Cleaning checklist selection.
+    selectedStationIds: new Set(),   // one OR MORE stations (for combined reports)
     selectedCameraIds: new Set(),
     currentReport: null,
+
+    // Set while a saved history record is being edited, otherwise null.
+    // Shape: { id, createdAt, keep: [{ stationId, stationName, names: [] }] }
+    editingSession: null,
 
     async refreshData() {
         this.stations = await getAll("stations");
@@ -16,7 +23,7 @@ window.ppmcamera = {
             .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
         renderDashboard();
-        renderStationDropdown();
+        renderStationPicker();
         renderStationManager();
         renderHistory();
     }

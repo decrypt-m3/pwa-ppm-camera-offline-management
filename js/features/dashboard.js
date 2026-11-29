@@ -27,10 +27,10 @@ function renderDashboard() {
 
     document.querySelectorAll("[data-station]").forEach((button) => {
         button.onclick = () => {
+            // Start a fresh session with just this station ticked.
+            exitEditMode();
+            app.selectedStationIds.add(button.dataset.station);
             navigateTo("clean");
-            getElement("stationSelect").value = button.dataset.station;
-            app.selectedCameraIds.clear();
-            renderCameraChecklist();
         };
     });
 

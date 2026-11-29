@@ -22,7 +22,7 @@
     <title>PPM Camera Management | Offline Cleaning List</title>
 </head>
 <body>
-    <header class="topbar">
+    <header class="topbar" id="appHeader" role="button" tabindex="0" aria-label="Scroll to top" title="Tap to scroll to top">
         <div class="brand">
             <div class="brandmark">PPM</div>
             <div>
@@ -87,7 +87,7 @@
                     <div>
                         <p class="eyebrow">FIELD CHECKLIST</p>
                         <h1>Cleaning checklist</h1>
-                        <p class="muted">Select a station and tick the cameras you cleaned. Search by camera number or location.</p>
+                        <p class="muted">Select one or more stations and tick the cameras you cleaned. Search by camera number or location.</p>
                     <!-- Back to Dashboard -->
                         <button
                             class="soft dashboard-back"
@@ -99,10 +99,28 @@
                     </div>
                 </div>
 
+                <!-- Shown only while editing a saved report from History -->
+                <div id="editBanner" class="edit-banner hidden">
+                    <div>
+                        <b>Editing a saved report</b>
+                        <small id="editBannerText"></small>
+                    </div>
+                    <button class="soft" id="cancelEdit" type="button">Cancel edit</button>
+                </div>
+
                 <div class="panel">
-                    <div class="formrow">
-                        <label>Station<select id="stationSelect"></select></label>
-                        <label>Cleaning date<input id="cleanDate" type="date"></label>
+                    <!-- Multi-station picker: tap one or more stations to combine them in one report -->
+                    <span class="field-label">Stations <small>(tap one or more to combine)</small></span>
+                    <div id="stationPicker" class="station-picker"></div>
+
+                    <div class="checklist-meta">
+                        <label>Cleaning date
+                            <input id="cleanDate" type="date" readonly aria-readonly="true">
+                            <small>Set automatically · read only</small>
+                        </label>
+                        <label>Name <span class="optional">(optional)</span>
+                            <input id="cleanerName" type="text" maxlength="80" placeholder="Enter your name">
+                        </label>
                     </div>
 
                     <div class="toolbar">
@@ -119,7 +137,7 @@
                     </div>
 
                     <div id="cameraGrid" class="camera-grid">
-                        <div class="empty">Choose a station to see its cameras.</div>
+                        <div class="empty">Choose one or more stations to see their cameras.</div>
                     </div>
 
                     <div class="reportbar">
@@ -127,7 +145,10 @@
                             <b id="reportSummary">No cameras selected</b>
                             <small>Only selected cameras will appear in the report.</small>
                         </div>
-                        <button class="primary" id="generate">Generate report →</button>
+                        <div class="checklist-actions">
+                            <button class="soft" id="saveReport" type="button">Save to history</button>
+                            <button class="primary" id="generate">Generate report →</button>
+                        </div>
                     </div>
                 </div>
 
@@ -141,9 +162,9 @@
                     </div>
                     <textarea id="reportText" rows="10" spellcheck="false"></textarea>
                     <div class="buttonrow">
-                        <button class="primary" id="copyReport">Copy report</button>
-                        <button class="whatsapp" id="shareReport">Share / WhatsApp</button>
-                        <button class="soft" id="saveReport">Save to history</button>
+                        <button class="primary" id="copyReport" type="button">Copy report</button>
+                        <button class="whatsapp" id="sendReport" type="button">Send report</button>
+                        <button class="soft" id="closeReport" type="button">Close</button>
                     </div>
                     <p class="hint">On iPhone, use Copy report and paste into WhatsApp. On supported devices, Share opens the system share menu.</p>
                 </div>
@@ -168,9 +189,13 @@
                     </div>
                 </div>
                 <div class="panel">
-                    <div class="toolbar">
+                    <div class="history-filters">
                         <input id="historySearch" class="search" placeholder="Search station or camera…">
+                        <label>From date<input id="historyFrom" type="date"></label>
+                        <label>To date<input id="historyTo" type="date"></label>
+                        <button class="soft" id="clearHistoryFilters" type="button">Clear filters</button>
                     </div>
+                    <p id="historyCount" class="muted history-count"></p>
                     <div id="historyList"></div>
                 </div>
             </section>
@@ -255,7 +280,7 @@
 
             <footer class="mobile-footer">
                 Your records stay on this device. No account or internet database.
-                <div class="app-signature">Prepared by Mark Darren</div>
+                <div class="app-signature">Built by Mark Darren</div>
             </footer>
         </main>
     </div>
@@ -306,6 +331,9 @@
 
 </dialog>
 
+    <!-- Floating "back to top" button (shown on Dashboard and Cleaning checklist) -->
+    <button id="scrollTopButton" class="scroll-top hidden" type="button" aria-label="Scroll to top">↑</button>
+
     <div id="toast" class="toast" role="status"></div>
 
     <!-- Scripts are plain JavaScript files, separated by feature. -->
@@ -319,6 +347,7 @@
     <script src="js/features/history.js"></script>
     <script src="js/features/manage.js"></script>
     <script src="js/features/backup.js"></script>
+    <script src="js/features/scroll.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>

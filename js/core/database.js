@@ -70,7 +70,7 @@ function createId() {
 }
 
 async function seedDemoData() {
-    const inventoryVersion = "japs-camera-list-2026-11-28-v2";
+    const inventoryVersion = "japs-camera-list-2026-11-29-v4-global-fence-stations";
     if (localStorage.getItem("ppm_camera_management_inventory_version") === inventoryVersion) {
         return;
     }
@@ -80,36 +80,82 @@ async function seedDemoData() {
         throw new Error("Camera inventory file could not be loaded.");
     }
 
-    /*
-     * First-time inventory update:
-     * Replace the old demonstration/custom station and camera list with the
-     * supplied JAPS list. Cleaning history is kept on this device.
-     */
-    await clearTable("cameras");
-    await clearTable("stations");
-
-    const stationMap = new Map();
-    const stationNames = [...new Set(inventory.map((camera) => camera.station))]
-        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-
-    for (const stationName of stationNames) {
-        const stationId = createId();
-        stationMap.set(stationName, stationId);
-        await saveRecord("stations", {
-            id: stationId,
-            name: stationName
-        });
+    // Safe inventory migration: keep existing custom stations, custom cameras,
+    // and all cleaning history. Reuse existing base station IDs where possible.
+    // Imported cameras are matched by camera number + source, then reassigned
+    // to their new station group without replacing their record IDs.
+    function getStationGroup(camera) {
+        const cameraNo = camera.cameraNo || "";
+        const description = camera.description || "";
+        const source = camera.source || "";
+        if (/^GSF/i.test(cameraNo) || /SHOCK\s*FENCE/i.test(source) ||
+            /SHOCK\s*FENCE/i.test(description) || /^[A-Z]SF\d+/i.test(cameraNo)) {
+            return "Shock Fence";
+        }
+        if (/SEA\s*[-]?\s*SIDE|SEASIDE/i.test(description) ||
+            /SEA\s*[-]?\s*SIDE|SEASIDE/i.test(source)) {
+            return "Seaside";
+        }
+        return "";
     }
 
-    for (const camera of inventory) {
-        await saveRecord("cameras", {
-            id: createId(),
-            stationId: stationMap.get(camera.station),
-            name: camera.cameraNo,
-            cameraNo: camera.cameraNo,
-            description: camera.description,
-            source: camera.source
-        });
+    const existingStations = await getAll("stations");
+    const existingCameras = await getAll("cameras");
+    const stationByName = new Map(existingStations.map((station) => [station.name, station]));
+    const stationEntries = new Map();
+
+    inventory.forEach((camera) => {
+        const group = getStationGroup(camera);
+        const stationName = group || camera.station;
+        if (!stationEntries.has(stationName)) {
+            const existing = stationByName.get(stationName);
+            stationEntries.set(stationName, existing || {
+                id: createId(),
+                name: stationName
+            });
+        }
+    });
+
+    for (const station of stationEntries.values()) {
+        if (!stationByName.has(station.name)) {
+            await saveRecord("stations", station);
+            stationByName.set(station.name, station);
+        }
+    }
+
+    const cameraByInventoryKey = new Map();
+    existingCameras.forEach((camera) => {
+        const key = `${camera.cameraNo || camera.name}::${camera.source || ""}`;
+        if (!cameraByInventoryKey.has(key)) cameraByInventoryKey.set(key, camera);
+    });
+
+    for (const item of inventory) {
+        const group = getStationGroup(item);
+        const stationName = group || item.station;
+        const station = stationEntries.get(stationName);
+        const key = `${item.cameraNo}::${item.source || ""}`;
+        const existing = cameraByInventoryKey.get(key);
+
+        const record = {
+            ...(existing || { id: createId() }),
+            stationId: station.id,
+            name: item.cameraNo,
+            cameraNo: item.cameraNo,
+            description: item.description,
+            source: item.source
+        };
+        await saveRecord("cameras", record);
+    }
+
+    // Remove obsolete per-station fence groups created by the previous split
+    // migration, but only when no camera still references them.
+    const allCamerasAfterImport = await getAll("cameras");
+    const referencedStationIds = new Set(allCamerasAfterImport.map((camera) => camera.stationId));
+    for (const oldStation of existingStations) {
+        if (/\\s-\\s(?:Shock Fence|Seaside)$/i.test(oldStation.name) &&
+            !referencedStationIds.has(oldStation.id)) {
+            await deleteRecord("stations", oldStation.id);
+        }
     }
 
     localStorage.setItem("ppm_camera_management_inventory_version", inventoryVersion);
