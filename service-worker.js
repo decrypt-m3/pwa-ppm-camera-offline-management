@@ -3,7 +3,7 @@
  * Caches the app files so the interface can open while offline.
  * Update CACHE_NAME when you publish a new version of the app.
  */
-const CACHE_NAME = "ppm-global-fence-stations-v4";
+const CACHE_NAME = "ppm-history-preview-sync-v6";
 
 const APP_FILES = [
     "./",

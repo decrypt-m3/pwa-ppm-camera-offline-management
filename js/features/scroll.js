@@ -1,12 +1,12 @@
 /*
  * SCROLL CONTROLS
  * 1. Tapping the header scrolls the page back to the top.
- * 2. A floating "↑" button appears on the views listed below once the
+ * 2. A floating "↑" button appears on every application page once the
  *    user has scrolled down a little.
  */
 
-// Add a view id here (e.g. "history") to show the button on that page too.
-const SCROLL_TOP_VIEWS = ["dashboard", "clean"];
+// Keep this list in sync with the application views in index.html.
+const SCROLL_TOP_VIEWS = ["dashboard", "clean", "history", "manage", "backup"];
 
 // How far (in pixels) the user must scroll before the button appears.
 const SCROLL_TOP_AFTER = 300;

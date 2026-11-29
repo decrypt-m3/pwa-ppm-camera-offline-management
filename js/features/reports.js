@@ -73,17 +73,38 @@ function generateCleaningReport() {
 
     const editing = app.editingSession;
     const reportDate = getElement("cleanDate").value || getTodayDate();
+    const typedName = getElement("cleanerName").value.trim();
+
+    // Preview the same merged result that Save to history will keep.
+    // This is a preview only: existing history is not changed until the user saves.
+    const matchingHistory = editing ? [] : app.sessions.filter((session) =>
+        session.date === reportDate &&
+        sessionOverlapsGroups(session, groups)
+    );
+
+    let reportGroups = [];
+    matchingHistory.forEach((session) => {
+        reportGroups = mergeSessionGroups(reportGroups, getSessionGroups(session));
+    });
+    reportGroups = mergeSessionGroups(reportGroups, groups);
+
+    const preferredHistory = editing
+        ? null
+        : matchingHistory[0];
 
     app.currentReport = {
         // When editing we KEEP the original id, so saving overwrites the old record.
-        id: editing ? editing.id : createId(),
-        stationId: groups.length === 1 ? groups[0].stationId : "",
-        stationName: groups.map((group) => group.stationName).join(" + "),
+        // For a same-date match, reuse the existing history id for a consistent preview.
+        id: editing ? editing.id : (preferredHistory?.id || createId()),
+        stationId: reportGroups.length === 1 ? reportGroups[0].stationId : "",
+        stationName: reportGroups.map((group) => group.stationName).join(" + "),
         date: reportDate,
-        preparedBy: getElement("cleanerName").value.trim(),
-        cameraNames: groups.flatMap((group) => group.cameraNames),
-        stations: groups,
-        createdAt: editing ? editing.createdAt : new Date().toISOString()
+        preparedBy: typedName || preferredHistory?.preparedBy || "",
+        cameraNames: [...new Set(reportGroups.flatMap((group) => group.cameraNames))],
+        stations: reportGroups,
+        createdAt: editing
+            ? editing.createdAt
+            : (preferredHistory?.createdAt || new Date().toISOString())
     };
 
     if (editing) app.currentReport.updatedAt = new Date().toISOString();
@@ -174,11 +195,67 @@ function closeCleaningReport() {
     getElement("reportPanel").classList.add("hidden");
 }
 
+function normalizeStationKey(group) {
+    return String(group.stationId || group.stationName || "")
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, " ");
+}
+
+function mergeSessionGroups(targetGroups, incomingGroups) {
+    const merged = new Map();
+
+    [...targetGroups, ...incomingGroups].forEach((group) => {
+        const key = normalizeStationKey(group);
+        if (!key) return;
+
+        if (!merged.has(key)) {
+            merged.set(key, {
+                stationId: group.stationId || "",
+                stationName: group.stationName || "Unknown station",
+                cameraNames: []
+            });
+        }
+
+        const existing = merged.get(key);
+        if (!existing.stationId && group.stationId) existing.stationId = group.stationId;
+        if ((!existing.stationName || existing.stationName === "Unknown station") && group.stationName) {
+            existing.stationName = group.stationName;
+        }
+        existing.cameraNames.push(...(group.cameraNames || []));
+    });
+
+    return [...merged.values()].map((group) => ({
+        ...group,
+        cameraNames: [...new Set(group.cameraNames.map(String))].sort(
+            (a, b) => a.localeCompare(b, undefined, { numeric: true })
+        )
+    })).sort((a, b) => a.stationName.localeCompare(b.stationName));
+}
+
+function getStationIdentityKeys(group) {
+    const keys = [];
+    if (group.stationId) keys.push(`id:${String(group.stationId).trim().toLowerCase()}`);
+    if (group.stationName) {
+        keys.push(`name:${String(group.stationName).trim().toLowerCase().replace(/\s+/g, " ")}`);
+    }
+    return keys;
+}
+
+function sessionOverlapsGroups(session, incomingGroups) {
+    const existingKeys = new Set(
+        getSessionGroups(session).flatMap(getStationIdentityKeys)
+    );
+    return incomingGroups.some((group) =>
+        getStationIdentityKeys(group).some((key) => existingKeys.has(key))
+    );
+}
+
 async function saveCleaningReport() {
     const app = window.ppmcamera;
 
-    // Saving is independent of preview generation: build the report directly
-    // from the current checklist selection when the user taps Save to history.
+    // Saving is independent of preview generation: build from the current checklist
+    // if no up-to-date report preview exists.
     if (!app.currentReport || getElement("reportPanel").classList.contains("hidden")) {
         const previousReport = app.currentReport;
         generateCleaningReport();
@@ -188,12 +265,64 @@ async function saveCleaningReport() {
     const report = app.currentReport;
     if (!report) return;
 
-    const wasEditing = Boolean(app.editingSession);
+    const incomingGroups = getSessionGroups(report);
+    const sameDateMatches = app.sessions.filter((session) =>
+        session.date === report.date &&
+        sessionOverlapsGroups(session, incomingGroups)
+    );
 
-    // saveRecord uses IndexedDB put(): same id = overwrite, new id = add.
+    // If any selected station already has a report on this date, merge into it
+    // instead of creating another history row. Existing matching rows are
+    // consolidated into the first match so the date/station combination stays unique.
+    if (sameDateMatches.length) {
+        const preferred = app.editingSession
+            ? sameDateMatches.find((session) => session.id === app.editingSession.id) || sameDateMatches[0]
+            : sameDateMatches[0];
+
+        let mergedGroups = [];
+        sameDateMatches.forEach((session) => {
+            mergedGroups = mergeSessionGroups(mergedGroups, getSessionGroups(session));
+        });
+        mergedGroups = mergeSessionGroups(mergedGroups, incomingGroups);
+
+        const mergedSession = {
+            ...preferred,
+            id: preferred.id,
+            stationId: mergedGroups.length === 1 ? mergedGroups[0].stationId : "",
+            stationName: mergedGroups.map((group) => group.stationName).join(" + "),
+            date: report.date,
+            preparedBy: report.preparedBy || preferred.preparedBy || "",
+            cameraNames: [...new Set(mergedGroups.flatMap((group) => group.cameraNames))],
+            stations: mergedGroups,
+            createdAt: preferred.createdAt || report.createdAt,
+            updatedAt: new Date().toISOString()
+        };
+
+        await saveRecord("sessions", mergedSession);
+
+        // Remove any other same-date records that were folded into the preferred one.
+        for (const duplicate of sameDateMatches) {
+            if (duplicate.id !== preferred.id) {
+                await deleteRecord("sessions", duplicate.id);
+            }
+        }
+
+        app.currentReport = mergedSession;
+        if (app.editingSession) {
+            exitEditMode();
+            await app.refreshData();
+            navigateTo("history");
+        } else {
+            await app.refreshData();
+        }
+        showToast("Matched history updated. Cameras merged into the existing report.");
+        return;
+    }
+
+    // No same-date station match: save as a new history record.
     await saveRecord("sessions", report);
 
-    if (wasEditing) {
+    if (app.editingSession) {
         exitEditMode();
         await app.refreshData();
         navigateTo("history");
