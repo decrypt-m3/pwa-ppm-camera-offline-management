@@ -134,6 +134,7 @@ function connectChecklistButtons() {
     });
 
     getElement("cameraSearch").addEventListener("input", renderCameraChecklist);
+    setupCameraCarousel();
     getElement("selectAll").addEventListener("click", selectAllVisibleCameras);
     getElement("clearAll").addEventListener("click", clearCameraSelection);
     getElement("generate").addEventListener("click", generateCleaningReport);
@@ -183,13 +184,14 @@ function setupBackButton() {
     );
 
     // Listen for the mobile or browser Back action.
-    window.addEventListener("popstate", () => {
+    window.addEventListener("popstate", async () => {
 
         // Don't ask again while leaving.
         if (isLeavingApp) return;
 
-        const shouldExit = window.confirm(
-            "Exit the app?"
+        const shouldExit = await appConfirm(
+            "Do you want to exit the app?",
+            "Exit app?"
         );
 
         if (shouldExit) {

@@ -70,7 +70,7 @@ function createId() {
 }
 
 async function seedDemoData() {
-    const inventoryVersion = "japs-camera-list-2026-11-29-v4-global-fence-stations";
+    const inventoryVersion = "japs-camera-list-2026-11-30-v5-mxf-dash-cleanup";
     if (localStorage.getItem("ppm_camera_management_inventory_version") === inventoryVersion) {
         return;
     }
@@ -125,7 +125,7 @@ async function seedDemoData() {
 
     const cameraByInventoryKey = new Map();
     existingCameras.forEach((camera) => {
-        const key = `${camera.cameraNo || camera.name}::${camera.source || ""}`;
+        const key = `${String(camera.cameraNo || camera.name).replace(/-/g, "")}::${camera.source || ""}`;
         if (!cameraByInventoryKey.has(key)) cameraByInventoryKey.set(key, camera);
     });
 
@@ -133,7 +133,7 @@ async function seedDemoData() {
         const group = getStationGroup(item);
         const stationName = group || item.station;
         const station = stationEntries.get(stationName);
-        const key = `${item.cameraNo}::${item.source || ""}`;
+        const key = `${String(item.cameraNo).replace(/-/g, "")}::${item.source || ""}`;
         const existing = cameraByInventoryKey.get(key);
 
         const record = {
@@ -145,6 +145,26 @@ async function seedDemoData() {
             source: item.source
         };
         await saveRecord("cameras", record);
+    }
+
+    // Normalize legacy camera IDs and saved history labels without losing records.
+    const currentCameras = await getAll("cameras");
+    for (const camera of currentCameras) {
+        const normalizedName = String(camera.cameraNo || camera.name || "").replace(/-/g, "");
+        if (camera.cameraNo !== normalizedName || camera.name !== normalizedName) {
+            camera.cameraNo = normalizedName;
+            camera.name = normalizedName;
+            await saveRecord("cameras", camera);
+        }
+    }
+
+    const historySessions = await getAll("sessions");
+    for (const session of historySessions) {
+        const normalizedNames = (session.cameraNames || []).map((name) => String(name).replace(/-/g, ""));
+        if (normalizedNames.some((name, index) => name !== session.cameraNames[index])) {
+            session.cameraNames = normalizedNames;
+            await saveRecord("sessions", session);
+        }
     }
 
     // Remove obsolete per-station fence groups created by the previous split
@@ -200,6 +220,16 @@ async function exportCleaningHistoryBackup() {
     };
 }
 
+// Backup of ONE saved report (used by "Delete" in Cleaning history).
+async function exportSingleCleaningRecordBackup(session) {
+    return {
+        version: 1,
+        scope: "cleaning_record_only",
+        exportedAt: new Date().toISOString(),
+        sessions: [session]
+    };
+}
+
 function isValidCleaningSession(session) {
     return Boolean(
         session &&
@@ -223,7 +253,10 @@ async function importCleaningHistoryBackup(backup) {
         throw new Error("Invalid cleaning history backup file.");
     }
 
-    await clearTable("sessions");
+    // A single-record backup only adds / updates that record. It never wipes the other history.
+    if (backup.scope !== "cleaning_record_only") {
+        await clearTable("sessions");
+    }
 
     for (const session of backup.sessions) {
         await saveRecord("sessions", {

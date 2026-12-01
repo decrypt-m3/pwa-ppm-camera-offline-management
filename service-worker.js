@@ -3,7 +3,7 @@
  * Caches the app files so the interface can open while offline.
  * Update CACHE_NAME when you publish a new version of the app.
  */
-const CACHE_NAME = "ppm-history-preview-sync-v6";
+const CACHE_NAME = "ppm-endless-scroll-edit-fix-v12";
 
 const APP_FILES = [
     "./",
@@ -20,10 +20,12 @@ const APP_FILES = [
     "./css/pages/history.css",
     "./css/pages/manage.css",
     "./css/simple-ui.css",
+    "./css/app-dialogs.css",
     "./js/data/camera-inventory.js",
     "./js/core/database.js",
     "./js/core/state.js",
     "./js/core/ui.js",
+    "./js/core/dialogs.js",
     "./js/features/dashboard.js",
     "./js/features/checklist.js",
     "./js/features/reports.js",

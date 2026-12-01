@@ -50,3 +50,49 @@
         flex-wrap: wrap;
     }
 }
+
+
+/* Larger, clearer history text and touch targets */
+#historyList .history-item {
+    gap: 14px;
+    padding: 18px;
+}
+#historyList .history-item > div:first-child > b {
+    display: block;
+    font-size: 1.12rem;
+    line-height: 1.5;
+    margin-bottom: 6px;
+}
+#historyList .history-item small,
+#historyList .history-group {
+    font-size: 1rem;
+    line-height: 1.65;
+}
+#historyList .tag {
+    font-size: 0.95rem;
+    padding: 7px 10px;
+}
+#historyList .smallbtn {
+    font-size: 1rem;
+    min-height: 42px;
+    padding: 9px 14px;
+}
+.history-count {
+    font-size: 1rem;
+}
+.history-delete {
+    font-weight: 700;
+}
+@media (max-width: 600px) {
+    #historyList .history-item {
+        padding: 16px 12px;
+    }
+    #historyList .history-item > div:last-child {
+        width: 100%;
+        gap: 8px;
+    }
+    #historyList .smallbtn {
+        flex: 1 1 auto;
+        min-height: 46px;
+    }
+}

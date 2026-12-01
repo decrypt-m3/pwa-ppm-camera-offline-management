@@ -266,17 +266,20 @@ async function saveCleaningReport() {
     if (!report) return;
 
     const incomingGroups = getSessionGroups(report);
+    const editing = app.editingSession;
+
+    // Other reports on the same date that share a station get merged together.
+    // The report being edited is NOT one of them: its new content REPLACES the old copy,
+    // otherwise cameras the user unticked would be merged straight back in.
     const sameDateMatches = app.sessions.filter((session) =>
         session.date === report.date &&
+        !(editing && session.id === editing.id) &&
         sessionOverlapsGroups(session, incomingGroups)
     );
 
-    // If any selected station already has a report on this date, merge into it
-    // instead of creating another history row. Existing matching rows are
-    // consolidated into the first match so the date/station combination stays unique.
     if (sameDateMatches.length) {
-        const preferred = app.editingSession
-            ? sameDateMatches.find((session) => session.id === app.editingSession.id) || sameDateMatches[0]
+        const preferred = editing
+            ? (app.sessions.find((session) => session.id === editing.id) || report)
             : sameDateMatches[0];
 
         let mergedGroups = [];
@@ -291,7 +294,10 @@ async function saveCleaningReport() {
             stationId: mergedGroups.length === 1 ? mergedGroups[0].stationId : "",
             stationName: mergedGroups.map((group) => group.stationName).join(" + "),
             date: report.date,
-            preparedBy: report.preparedBy || preferred.preparedBy || "",
+            // When editing, an emptied name box really means "no name".
+            preparedBy: editing
+                ? (report.preparedBy || "")
+                : (report.preparedBy || preferred.preparedBy || ""),
             cameraNames: [...new Set(mergedGroups.flatMap((group) => group.cameraNames))],
             stations: mergedGroups,
             createdAt: preferred.createdAt || report.createdAt,

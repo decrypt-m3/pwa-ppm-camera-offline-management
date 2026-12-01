@@ -18,7 +18,7 @@ async function restoreBackup() {
     const selectedFile = fileInput.files[0];
 
     if (!selectedFile) return showToast("Choose a backup file first.");
-    if (!confirm("This replaces all current local data. Continue?")) return;
+    if (!(await appConfirm("This replaces all current local data. Continue?", "Restore full backup?"))) return;
 
     try {
         const backup = JSON.parse(await selectedFile.text());
@@ -45,15 +45,40 @@ async function downloadCleaningHistoryBackup() {
     showToast("Cleaning history backup downloaded.");
 }
 
+// Downloads a backup of just one saved report (before deleting it from history).
+async function downloadSingleCleaningRecordBackup(session) {
+    const recordBackup = await exportSingleCleaningRecordBackup(session);
+    const file = new Blob([JSON.stringify(recordBackup, null, 2)], {
+        type: "application/json"
+    });
+
+    const safeStation = String(session.stationName || "station").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "");
+    const downloadLink = document.createElement("a");
+    downloadLink.href = URL.createObjectURL(file);
+    downloadLink.download = `PPM_Cleaning_Record_${safeStation}_${session.date}.json`;
+    downloadLink.click();
+
+    URL.revokeObjectURL(downloadLink.href);
+    showToast("Backup of this record downloaded.");
+}
+
 async function restoreCleaningHistoryBackup() {
     const fileInput = getElement("importHistoryFile");
     const selectedFile = fileInput.files[0];
 
     if (!selectedFile) return showToast("Choose a cleaning history backup file first.");
-    if (!confirm("This replaces only your saved cleaning history. Stations and cameras stay untouched. Continue?")) return;
-
     try {
         const backup = JSON.parse(await selectedFile.text());
+        const isSingleRecord = backup && backup.scope === "cleaning_record_only";
+
+        const confirmed = await appConfirm(
+            isSingleRecord
+                ? "This file holds one saved report. It will be added back to your history and nothing else is changed. Continue?"
+                : "This replaces only your saved cleaning history. Stations and cameras stay untouched. Continue?",
+            isSingleRecord ? "Restore this report?" : "Restore cleaning history?"
+        );
+        if (!confirmed) return;
+
         await importCleaningHistoryBackup(backup);
         await window.ppmcamera.refreshData();
         showToast("Cleaning history restored.");
@@ -63,8 +88,9 @@ async function restoreCleaningHistoryBackup() {
 }
 
 async function resetApplicationData() {
-    const confirmed = confirm(
-        "Delete all local stations, cameras and history, then reload sample data?"
+    const confirmed = await appConfirm(
+        "Delete all local stations, cameras and history, then reload sample data?",
+        "Reset application data?"
     );
 
     if (!confirmed) return;
@@ -84,8 +110,9 @@ async function resetCleaningHistoryOnly() {
         return showToast("Cleaning history is empty.");
     }
 
-    const confirmed = confirm(
-        "Delete ALL saved cleaning history on this device? Stations and cameras will stay untouched."
+    const confirmed = await appConfirm(
+        "Delete ALL saved cleaning history on this device? Stations and cameras will stay untouched.",
+        "Clear cleaning history?"
     );
 
     if (!confirmed) return;

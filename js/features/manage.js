@@ -45,7 +45,7 @@ function attachStationManagementEvents() {
             const station = window.ppmcamera.stations.find(
                 (item) => item.id === button.dataset.renameStation
             );
-            const newName = prompt("New station name:", station.name);
+            const newName = await appPrompt("Enter the new station name:", station.name, "Rename station");
 
             if (newName && newName.trim()) {
                 station.name = newName.trim();
@@ -62,7 +62,7 @@ function attachStationManagementEvents() {
                 (item) => item.id === stationId
             );
 
-            if (!confirm(`Delete ${station.name} and its cameras? Existing history will remain.`)) {
+            if (!(await appConfirm(`Delete ${station.name} and its cameras? Existing history will remain.`, "Delete station?"))) {
                 return;
             }
 
@@ -109,7 +109,7 @@ function attachStationManagementEvents() {
 
     document.querySelectorAll("[data-delete-camera]").forEach((button) => {
         button.onclick = async () => {
-            if (!confirm("Remove this camera from inventory? Saved history will remain.")) {
+            if (!(await appConfirm("Remove this camera from inventory? Saved history will remain.", "Remove camera?"))) {
                 return;
             }
 

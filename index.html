@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="css/pages/history.css">
     <link rel="stylesheet" href="css/pages/manage.css">
     <link rel="stylesheet" href="css/simple-ui.css">
+    <link rel="stylesheet" href="css/app-dialogs.css">
     <title>PPM Camera Management | Offline Cleaning List</title>
 </head>
 <body>
@@ -136,9 +137,14 @@
                         <strong><span id="selectedCount">0</span> selected</strong>
                     </div>
 
-                    <div id="cameraGrid" class="camera-grid">
-                        <div class="empty">Choose one or more stations to see their cameras.</div>
+                    <div id="cameraCarousel" class="camera-carousel">
+                        <button type="button" id="cameraPrev" class="carousel-arrow left" aria-label="Scroll cameras left">‹</button>
+                        <div id="cameraGrid" class="camera-grid">
+                            <div class="empty">Choose one or more stations to see their cameras.</div>
+                        </div>
+                        <button type="button" id="cameraNext" class="carousel-arrow right" aria-label="Scroll cameras right">›</button>
                     </div>
+                    <div id="cameraPager" class="camera-pager" aria-live="polite"></div>
 
                     <div class="reportbar">
                         <div>
@@ -262,7 +268,7 @@
                 </div>
                 <div class="panel">
                     <h2>Restore cleaning history only</h2>
-                    <p class="muted">Restoring replaces only your saved cleaning history. Stations and cameras remain unchanged.</p>
+                    <p class="muted">Restoring a full history backup replaces only your saved cleaning history. A single-report backup (made when deleting one record) is simply added back without touching the rest. Stations and cameras remain unchanged.</p>
                     <input type="file" id="importHistoryFile" accept=".json,application/json">
                     <button class="danger" id="importHistoryBackup">Restore cleaning history backup</button>
                 </div>
@@ -341,6 +347,7 @@
     <script src="js/core/database.js"></script>
     <script src="js/core/state.js"></script>
     <script src="js/core/ui.js"></script>
+    <script src="js/core/dialogs.js"></script>
     <script src="js/features/dashboard.js"></script>
     <script src="js/features/checklist.js"></script>
     <script src="js/features/reports.js"></script>

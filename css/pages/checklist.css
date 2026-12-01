@@ -208,7 +208,7 @@
     padding: 11px 12px;
 }
 .camera-grid {
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .camera {
     min-height: 62px;
@@ -251,7 +251,7 @@
         overflow-wrap: anywhere;
     }
     .camera-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
     }
     .camera {
@@ -285,3 +285,199 @@
         min-height: 44px;
     }
 }
+
+
+/* Slide-style checklist pagination */
+.camera-pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 14px 10px 18px;
+    margin: 0 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #f7f9fc;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 800;
+    text-align: center;
+}
+.camera-pager small {
+    display: block;
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+}
+.camera-pager button {
+    min-height: 42px;
+    min-width: 105px;
+}
+.camera-pager button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+@media (max-width: 560px) {
+    .camera-pager {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+    .camera-pager span {
+        grid-column: 1 / -1;
+        grid-row: 1;
+    }
+    .camera-pager button {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
+
+/* Explicit Yes / No choice shown before deleting a history record. */
+.history-choice-dialog {
+    width: min(92vw, 440px);
+    max-width: 440px;
+    border: 0;
+    border-radius: 16px;
+    padding: 0;
+    box-shadow: 0 18px 55px rgba(0, 0, 0, .28);
+}
+.history-choice-dialog::backdrop {
+    background: rgba(15, 23, 42, .58);
+}
+.history-choice-content {
+    padding: 24px;
+}
+.history-choice-content h2 {
+    margin: 0 0 10px;
+    font-size: 21px;
+    line-height: 1.3;
+}
+.history-choice-content p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.55;
+}
+.history-choice-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 22px;
+}
+.history-choice-actions button {
+    min-height: 48px;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+
+/* ===== Endless side-scroll checklist ===== */
+.camera-carousel {
+    position: relative;
+    margin: 6px 0 4px;
+}
+#cameraGrid.camera-grid {
+    display: flex;
+    align-items: flex-start;
+    gap: 22px;
+    padding: 14px 2px 18px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;   /* a sideways swipe never triggers browser "back" */
+    touch-action: pan-x pan-y;        /* swipe left/right here, page still scrolls up/down */
+    scrollbar-width: thin;
+}
+#cameraGrid .empty { flex: 1 0 100%; }
+.camera-block {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+}
+.camera-block .camera-group-title {
+    margin-top: 0;
+    position: sticky;
+    left: 0;
+    align-self: flex-start;
+}
+.camera-columns {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(var(--rows, 5), auto);
+    grid-auto-columns: 250px;
+    gap: 10px;
+}
+#cameraGrid .camera {
+    min-width: 0;
+    scroll-snap-align: start;
+    scroll-margin-left: 4px;
+}
+#cameraGrid .camera-info { overflow-wrap: anywhere; }
+
+/* Left / right buttons, centred vertically on both sides */
+.carousel-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 5;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50% !important;
+    border: 1px solid #c7d3e6;
+    background: rgba(255, 255, 255, .94);
+    color: var(--blue);
+    font-size: 30px;
+    line-height: 1;
+    box-shadow: 0 3px 12px rgba(20, 40, 80, .22);
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+.carousel-arrow.left { left: -6px; }
+.carousel-arrow.right { right: -6px; }
+.camera-carousel.has-cameras .carousel-arrow { display: flex; }
+.carousel-arrow:disabled { opacity: 0; pointer-events: none; }
+
+@media (max-width: 800px) {
+    #cameraGrid.camera-grid { gap: 14px; }
+    .camera-columns {
+        grid-auto-columns: min(44vw, 200px);
+        gap: 9px;
+    }
+    #cameraGrid .camera {
+        padding: 11px 9px;
+        gap: 8px;
+        min-height: 74px;
+    }
+    #cameraGrid .camera input { width: 21px; height: 21px; }
+    #cameraGrid .camera-info strong { font-size: 15px; }
+    #cameraGrid .camera-info small { font-size: 11px; }
+    .carousel-arrow { width: 40px; height: 40px; opacity: .92; }
+    .carousel-arrow.left { left: -4px; }
+    .carousel-arrow.right { right: -4px; }
+}
+.camera-pager {
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    font-weight: 700;
+    font-size: 13px;
+    border-radius: 10px;
+}
+
+/* Keep the wide sideways list from stretching the whole page on desktop. */
+.layout > main,
+#clean,
+#clean .panel,
+.camera-carousel {
+    min-width: 0;
+    max-width: 100%;
+}
+.camera-carousel { width: 100%; }
+#clean .panel { overflow: hidden; }
+.camera-carousel .carousel-arrow.left { left: 4px; }
+.camera-carousel .carousel-arrow.right { right: 4px; }

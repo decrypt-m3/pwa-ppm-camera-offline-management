@@ -52,7 +52,7 @@ function renderHistory() {
                 <span class="tag">${session.cameraNames.length} cameras</span>
                 <button class="smallbtn" data-copy-session="${session.id}">Copy</button>
                 <button class="smallbtn" data-edit-session="${session.id}">Edit</button>
-                <!-- <button class="smallbtn del" data-delete-session="${session.id}">Delete</button> -->
+                <button class="smallbtn del history-delete" data-delete-session="${session.id}" type="button">Delete</button>
             </div>
         </div>
     `).join("") || '<div class="empty">No matching cleaning history.</div>';
@@ -147,7 +147,32 @@ function startEditingSession(sessionId) {
 }
 
 async function deleteSession(sessionId) {
-    if (!confirm("Delete this saved cleaning report? This cannot be undone.")) return;
+    const session = window.ppmcamera.sessions.find((item) => item.id === sessionId);
+    if (!session) return;
+
+    const backupFirst = await appYesNo(
+        "Would you like to download a backup of just this report before deleting it?",
+        "Back up this report first?"
+    );
+    if (backupFirst === null) return;
+
+    if (backupFirst) {
+        try {
+            await downloadSingleCleaningRecordBackup(session);
+        } catch (error) {
+            console.error("History backup failed:", error);
+            showToast("Backup failed. The report was not deleted.");
+            return;
+        }
+    }
+
+    const confirmDelete = await appConfirm(
+        backupFirst
+            ? "Do you want to proceed with deleting this specific history record? This cannot be undone."
+            : "Are you sure you want to proceed with deleting this specific history record without a backup? This cannot be undone.",
+        "Delete history record?"
+    );
+    if (!confirmDelete) return;
 
     await deleteRecord("sessions", sessionId);
     await window.ppmcamera.refreshData();
