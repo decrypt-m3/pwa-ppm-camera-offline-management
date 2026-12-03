@@ -1,6 +1,6 @@
 /* Offline asset caching. */
 
-const CACHE_NAME = "ppm-no-number-cameras-v18";
+const CACHE_NAME = "ppm-no-number-cameras-v19";
 
 const APP_FILES = [
     "./",
