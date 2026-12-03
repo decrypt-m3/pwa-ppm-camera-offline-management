@@ -1,4 +1,5 @@
-/* INVENTORY MANAGEMENT: create, rename and remove stations and camera IDs. */
+/* Station and camera inventory management. */
+
 function renderStationManager() {
     const app = window.ppmcamera;
 
@@ -8,35 +9,47 @@ function renderStationManager() {
         );
 
         return `
-            <div class="station-manage">
-                <div class="station-manage-head">
-                    <b>${escapeHtml(station.name)}
-                        <span class="muted">(${stationCameras.length})</span>
-                    </b>
-                    <div>
+            <details class="station-manage">
+                <summary class="station-manage-head">
+                    <span class="station-manage-name">${escapeHtml(station.name)}</span>
+                    <span class="station-manage-count">${stationCameras.length} cameras</span>
+                    <span class="station-manage-chevron" aria-hidden="true">⌄</span>
+                </summary>
+                <div class="station-manage-content">
+                    <div class="station-manage-actions">
                         <button class="smallbtn" data-rename-station="${station.id}">Rename</button>
-                        <button class="smallbtn del" data-delete-station="${station.id}">Delete</button>
+                        <button class="smallbtn del" data-delete-station="${station.id}">Delete station</button>
+                    </div>
+                    <div class="camera-chips">
+                        ${stationCameras.map((camera) => `
+                            <span class="chip">
+                                <span>${escapeHtml(camera.cameraNo || camera.name)}</span>
+                                <button aria-label="Remove ${escapeHtml(camera.cameraNo || camera.name)}" data-delete-camera="${camera.id}">×</button>
+                            </span>
+                        `).join("") || '<small class="muted">No cameras yet.</small>'}
+                    </div>
+                    <div class="add-camera">
+                        <input id="new-camera-${station.id}" placeholder="Camera ID (e.g. DF01)" aria-label="New camera ID">
+                        <button class="smallbtn" data-add-camera="${station.id}">＋ Add camera</button>
                     </div>
                 </div>
-
-                <div class="camera-chips">
-                    ${stationCameras.map((camera) => `
-                        <span class="chip">
-                            <span>${escapeHtml(camera.cameraNo || camera.name)}</span>
-                            <button aria-label="Remove camera" data-delete-camera="${camera.id}">×</button>
-                        </span>
-                    `).join("") || '<small class="muted">No cameras yet.</small>'}
-                </div>
-
-                <div class="add-camera">
-                    <input id="new-camera-${station.id}" placeholder="Camera ID (e.g. DF01)">
-                    <button class="smallbtn" data-add-camera="${station.id}">＋ Add camera</button>
-                </div>
-            </div>
+            </details>
         `;
     }).join("") || '<div class="empty">No stations yet. Add your first station above.</div>';
 
     attachStationManagementEvents();
+    applyManageSearch();
+}
+
+function applyManageSearch() {
+    const input = getElement("manageSearch");
+    const query = (input?.value || "").trim().toLowerCase();
+    document.querySelectorAll("#manageStations .station-manage").forEach((card) => {
+        const matches = !query || card.textContent.toLowerCase().includes(query);
+        card.hidden = !matches;
+        if (query && matches) card.open = true;
+        if (!query) card.open = false;
+    });
 }
 
 function attachStationManagementEvents() {

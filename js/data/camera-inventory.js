@@ -1,12 +1,5 @@
-/*
- * CAMERA INVENTORY
- * Source: JAPS IP List.xlsx
- * Includes camera number, description, station and source sheet only.
- * IP addresses, NVR addresses, PC details and passwords are not imported.
- * Palm RO: camera location and camera type are combined in description.
- * DFO JAFZA: Device Tag is used as cameraNo; Device Name and Device Details
- * are retained in description.
- */
+/* Camera inventory data. */
+
 window.PPMCAMERA_INVENTORY = [
     {
         "station": "D",
@@ -12266,12 +12259,6 @@ window.PPMCAMERA_INVENTORY = [
         "description": "RF25 HYUNDAI GATE OVERVIEW",
         "source": "RD#1"
     },
-    // {
-    //     "station": "D GATE",
-    //     "cameraNo": "RF26",
-    //     "description": "RF26 RD#1 D-GATE 01",
-    //     "source": "RD#1"
-    // },
     {
         "station": "ESQ",
         "cameraNo": "ESQAF01",

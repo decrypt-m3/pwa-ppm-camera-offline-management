@@ -85,7 +85,7 @@
     }
 }
 
-/* Multi-station picker */
+
 .field-label {
     display: block;
     font-size: 15px;
@@ -122,7 +122,7 @@
     max-width: 320px;
 }
 
-/* Heading shown above each station when several are combined */
+
 .camera-group-title {
     grid-column: 1 / -1;
     margin-top: 8px;
@@ -138,7 +138,7 @@
     margin-left: 8px;
 }
 
-/* Banner shown while editing a saved report */
+
 .edit-banner {
     display: flex;
     justify-content: space-between;
@@ -166,7 +166,7 @@
 }
 
 
-/* Cleaner metadata fields */
+
 .checklist-meta {
     display: grid;
     grid-template-columns: minmax(180px, 240px) minmax(220px, 1fr);
@@ -266,7 +266,7 @@
     }
 }
 
-/* Keep saving and report preview as separate checklist actions. */
+
 .checklist-actions {
     display: flex;
     flex-wrap: wrap;
@@ -287,7 +287,7 @@
 }
 
 
-/* Slide-style checklist pagination */
+
 .camera-pager {
     display: flex;
     align-items: center;
@@ -335,7 +335,7 @@
 }
 
 
-/* Explicit Yes / No choice shown before deleting a history record. */
+
 .history-choice-dialog {
     width: min(92vw, 440px);
     max-width: 440px;
@@ -374,7 +374,7 @@
 }
 
 
-/* ===== Endless side-scroll checklist ===== */
+
 .camera-carousel {
     position: relative;
     margin: 6px 0 4px;
@@ -388,8 +388,8 @@
     overflow-y: hidden;
     scroll-snap-type: x proximity;
     -webkit-overflow-scrolling: touch;
-    overscroll-behavior-x: contain;   /* a sideways swipe never triggers browser "back" */
-    touch-action: pan-x pan-y;        /* swipe left/right here, page still scrolls up/down */
+    overscroll-behavior-x: contain;   
+    touch-action: pan-x pan-y;        
     scrollbar-width: thin;
 }
 #cameraGrid .empty { flex: 1 0 100%; }
@@ -418,7 +418,7 @@
 }
 #cameraGrid .camera-info { overflow-wrap: anywhere; }
 
-/* Left / right buttons, centred vertically on both sides */
+
 .carousel-arrow {
     position: absolute;
     top: 50%;
@@ -469,7 +469,7 @@
     border-radius: 10px;
 }
 
-/* Keep the wide sideways list from stretching the whole page on desktop. */
+
 .layout > main,
 #clean,
 #clean .panel,
@@ -481,3 +481,51 @@
 #clean .panel { overflow: hidden; }
 .camera-carousel .carousel-arrow.left { left: 4px; }
 .camera-carousel .carousel-arrow.right { right: 4px; }
+
+
+.nonumber-box {
+    margin-top: 18px;
+    padding: 16px;
+    border: 1px dashed #c9d5ea;
+    border-radius: 12px;
+    background: #f8faff;
+}
+.nonumber-head b { display: block; font-size: 15px; }
+.nonumber-head small { color: var(--muted); font-size: 13px; }
+.nonumber-form {
+    display: grid;
+    grid-template-columns: 1.4fr 1.4fr auto auto;
+    gap: 12px;
+    align-items: end;
+    margin-top: 12px;
+}
+.nonumber-form select, .nonumber-form input { margin-top: 7px; }
+.nonumber-form #noNumCustomWrap.hidden { display: none; }
+.nonumber-stepper {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-top: 7px;
+}
+.nonumber-stepper input { margin: 0; width: 64px; text-align: center; }
+.nonumber-stepper button {
+    width: 42px; height: 42px; border-radius: 9px; border: 1px solid #dfe5ee;
+    background: white; font-size: 20px; cursor: pointer;
+}
+.nonumber-list { margin-top: 12px; }
+.nonumber-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    margin-top: 8px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+.nonumber-row-actions { display: flex; gap: 6px; }
+@media (max-width: 800px) {
+    .nonumber-form { grid-template-columns: 1fr; }
+    .nonumber-form .soft { width: 100%; }
+}

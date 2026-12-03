@@ -1,4 +1,5 @@
-/* Shared, accessible app dialogs replacing browser-native prompt/confirm boxes. */
+/* Shared application dialogs. */
+
 function showAppDialog({ title = "Please confirm", message = "", inputValue = null, inputPlaceholder = "", buttons = [] }) {
     return new Promise((resolve) => {
         const dialog = document.createElement("dialog");

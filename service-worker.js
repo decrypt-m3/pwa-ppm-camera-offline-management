@@ -1,9 +1,6 @@
-/*
- * SERVICE WORKER
- * Caches the app files so the interface can open while offline.
- * Update CACHE_NAME when you publish a new version of the app.
- */
-const CACHE_NAME = "ppm-endless-scroll-edit-fix-v12";
+/* Offline asset caching. */
+
+const CACHE_NAME = "ppm-no-number-cameras-v18";
 
 const APP_FILES = [
     "./",
@@ -20,6 +17,7 @@ const APP_FILES = [
     "./css/pages/history.css",
     "./css/pages/manage.css",
     "./css/simple-ui.css",
+    "./css/mobile-refresh.css",
     "./css/app-dialogs.css",
     "./js/data/camera-inventory.js",
     "./js/core/database.js",

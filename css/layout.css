@@ -154,6 +154,12 @@ h2 {
         height: 62px;
         padding: 0 17px;
     }
+
+    .topbar div.brand div strong{
+        font-size: 18px;
+        
+        
+    }
     .layout {
         min-height: calc(100vh - 62px);
     }
@@ -193,18 +199,7 @@ h2 {
         z-index: 6;
         padding-bottom: env(safe-area-inset-bottom);
     }
-    /* .mobile-nav button {
-        border: 0;
-        background: transparent;
-        color: #7a8799;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 4px;
-        font-size: 18px;
-        min-width: 58px;
-    } */
+    
      .mobile-nav button {
     border: 0;
     background: transparent;
@@ -224,7 +219,11 @@ h2 {
 }
     .mobile-nav button.active {
         color: var(--blue);
+        background-color: #e7f3ff;
+        
     }
+    
+   
     .mobile-nav small {
         font: 600 9px var(--font);
     }
@@ -233,7 +232,7 @@ h2 {
     }
 }
 
-/* Back to Dashboard button */
+
 
 .dashboard-back {
     white-space: nowrap;
@@ -252,7 +251,7 @@ h2 {
     color: #5b6b82;
 }
 
-/* Clickable header (scrolls to top) */
+
 .topbar {
     cursor: pointer;
     user-select: none;
@@ -263,7 +262,7 @@ h2 {
     outline-offset: -3px;
 }
 
-/* Floating "scroll to top" button */
+
 .scroll-top {
     position: fixed;
     right: 20px;
@@ -284,7 +283,30 @@ h2 {
 @media (max-width: 800px) {
     .scroll-top {
         right: 14px;
-        /* sits above the bottom navigation bar */
+        
         bottom: calc(72px + 16px + env(safe-area-inset-bottom));
+    }
+}
+
+
+.layout { align-items: stretch; }
+main {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+}
+.panelhead,
+.panel > h2 {
+    box-sizing: border-box;
+    width: calc(100% + 40px);
+    max-width: none;
+}
+@media (max-width: 800px) {
+    main { width: 100%; }
+    .panelhead,
+    .panel > h2 {
+        width: calc(100% + 32px);
     }
 }

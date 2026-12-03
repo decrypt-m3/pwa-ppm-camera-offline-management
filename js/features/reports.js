@@ -1,14 +1,8 @@
-/* REPORTS: build WhatsApp text, copy, share and save the session. */
+/* Cleaning report generation and storage. */
 
-/*
- * A saved session can be:
- *  - OLD style:  { stationName, cameraNames }                (one station)
- *  - NEW style:  { stationName, cameraNames, stations: [ {stationId, stationName, cameraNames}, ... ] }
- * This helper always gives back a list of station "groups", so the rest
- * of the code does not care which style it is looking at.
- */
 function getSessionGroups(session) {
-    if (Array.isArray(session.stations) && session.stations.length) {
+    if (Array.isArray(session.stations) &&
+        (session.stations.length || getSessionUnnumbered(session).length)) {
         return session.stations;
     }
 
@@ -18,8 +12,27 @@ function getSessionGroups(session) {
         cameraNames: session.cameraNames
     }];
 }
+function getSessionUnnumbered(session) {
+    return Array.isArray(session.unnumbered) ? session.unnumbered : [];
+}
+function countSessionCameras(session) {
+    return session.cameraNames.length +
+        getSessionUnnumbered(session).reduce((sum, row) => sum + row.count, 0);
+}
+function splitUnnumbered(groups, unnumbered) {
+    const perGroup = groups.map(() => 0);
+    const separate = [];
 
-// Builds one group per ticked station from the current checklist selection.
+    unnumbered.forEach((row) => {
+        const index = groups.findIndex(
+            (group) => normalizeLocation(group.stationName) === normalizeLocation(row.location)
+        );
+        if (index >= 0) perGroup[index] += row.count;
+        else separate.push(row);
+    });
+
+    return { perGroup, separate };
+}
 function buildReportGroups() {
     const app = window.ppmcamera;
     const keep = app.editingSession ? app.editingSession.keep : [];
@@ -32,8 +45,6 @@ function buildReportGroups() {
                 app.selectedCameraIds.has(camera.id)
             )
             .map((camera) => camera.cameraNo || camera.name);
-
-        // Camera names from the old record that no longer exist in the inventory.
         keep.filter((item) => item.stationId === station.id)
             .forEach((item) => names.push(...item.names));
 
@@ -47,8 +58,6 @@ function buildReportGroups() {
             });
         }
     });
-
-    // Stations in the old record that have since been deleted: keep them as they were.
     keep.filter((item) => !app.stations.some((station) => station.id === item.stationId))
         .forEach((item) => groups.push({
             stationId: item.stationId,
@@ -59,66 +68,60 @@ function buildReportGroups() {
     return groups;
 }
 
-function generateCleaningReport() {
+function generateCleaningReport(showPreview = true) {
     const app = window.ppmcamera;
+    app.currentReport = null;
 
-    if (getSelectedStations().length === 0) {
+    const unnumbered = app.unnumbered.map((row) => ({ location: row.location, count: row.count }));
+
+    if (getSelectedStations().length === 0 && unnumbered.length === 0) {
         return showToast("Please choose at least one station.");
     }
 
     const groups = buildReportGroups();
-    if (groups.length === 0) {
+    if (groups.length === 0 && unnumbered.length === 0) {
         return showToast("Select at least one cleaned camera.");
     }
 
     const editing = app.editingSession;
     const reportDate = getElement("cleanDate").value || getTodayDate();
     const typedName = getElement("cleanerName").value.trim();
-
-    // Preview the same merged result that Save to history will keep.
-    // This is a preview only: existing history is not changed until the user saves.
-    const matchingHistory = editing ? [] : app.sessions.filter((session) =>
-        session.date === reportDate &&
-        sessionOverlapsGroups(session, groups)
-    );
-
-    let reportGroups = [];
-    matchingHistory.forEach((session) => {
-        reportGroups = mergeSessionGroups(reportGroups, getSessionGroups(session));
-    });
-    reportGroups = mergeSessionGroups(reportGroups, groups);
-
-    const preferredHistory = editing
-        ? null
-        : matchingHistory[0];
+    const reportGroups = groups;
 
     app.currentReport = {
-        // When editing we KEEP the original id, so saving overwrites the old record.
-        // For a same-date match, reuse the existing history id for a consistent preview.
-        id: editing ? editing.id : (preferredHistory?.id || createId()),
+        id: editing ? editing.id : createId(),
         stationId: reportGroups.length === 1 ? reportGroups[0].stationId : "",
-        stationName: reportGroups.map((group) => group.stationName).join(" + "),
+        stationName: (reportGroups.length
+            ? reportGroups.map((group) => group.stationName)
+            : unnumbered.map((row) => row.location)).join(" + "),
         date: reportDate,
-        preparedBy: typedName || preferredHistory?.preparedBy || "",
+        preparedBy: typedName,
         cameraNames: [...new Set(reportGroups.flatMap((group) => group.cameraNames))],
         stations: reportGroups,
+        unnumbered,
         createdAt: editing
             ? editing.createdAt
-            : (preferredHistory?.createdAt || new Date().toISOString())
+            : new Date().toISOString()
     };
 
     if (editing) app.currentReport.updatedAt = new Date().toISOString();
 
     getElement("reportText").value = formatCleaningReport(app.currentReport);
-    getElement("reportPanel").classList.remove("hidden");
-    getElement("reportPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (showPreview) {
+        getElement("reportPanel").classList.remove("hidden");
+        getElement("reportPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+        getElement("reportPanel").classList.add("hidden");
+    }
 }
 
 function formatCleaningReport(session) {
     const groups = getSessionGroups(session);
-
-    // One station: same layout as before.
-    if (groups.length === 1) {
+    const { perGroup, separate } = splitUnnumbered(groups, getSessionUnnumbered(session));
+    const noNumberLine = (count) => `Cameras without number: ${count}`;
+    const separateTotal = separate.reduce((sum, row) => sum + row.count, 0);
+    if (groups.length === 1 && separate.length === 0) {
+        const total = groups[0].cameraNames.length + perGroup[0];
         return [
             "DEWA CAMERA CLEANING",
             "",
@@ -127,13 +130,12 @@ function formatCleaningReport(session) {
             ...(session.preparedBy ? [`Name: ${session.preparedBy}`] : []),
             "",
             "Cleaned Cameras:",
-            ...session.cameraNames,
+            ...groups[0].cameraNames,
+            ...(perGroup[0] ? [noNumberLine(perGroup[0])] : []),
             "",
-            `Total Cleaned: ${session.cameraNames.length} Cameras`
+            `Total Cleaned: ${total} Cameras`
         ].join("\n");
     }
-
-    // Two or more stations: one block per station, then a grand total.
     const lines = [
         "DEWA CAMERA CLEANING",
         "",
@@ -142,18 +144,29 @@ function formatCleaningReport(session) {
         ""
     ];
 
-    groups.forEach((group) => {
+    groups.forEach((group, index) => {
         lines.push(
             `Station: ${group.stationName}`,
             "Cleaned Cameras:",
             ...group.cameraNames,
-            `Subtotal: ${group.cameraNames.length} Cameras`,
+            ...(perGroup[index] ? [noNumberLine(perGroup[index])] : []),
+            `Subtotal: ${group.cameraNames.length + perGroup[index]} Cameras`,
             ""
         );
     });
 
-    const total = groups.reduce((sum, group) => sum + group.cameraNames.length, 0);
-    lines.push(`Total Cleaned: ${total} Cameras (${groups.length} Stations)`);
+    if (separate.length) {
+        lines.push(
+            "Cameras without number:",
+            ...separate.map((row) => `${row.location}: ${row.count} Camera${row.count === 1 ? "" : "s"}`),
+            ...(separate.length > 1 ? [`Subtotal: ${separateTotal} Cameras`] : []),
+            ""
+        );
+    }
+
+    const total = groups.reduce((sum, group, index) => sum + group.cameraNames.length + perGroup[index], 0) +
+        separateTotal;
+    lines.push(`Total Cleaned: ${total} Cameras${groups.length > 1 ? ` (${groups.length} Stations)` : ""}`);
 
     return lines.join("\n");
 }
@@ -242,93 +255,50 @@ function getStationIdentityKeys(group) {
     return keys;
 }
 
-function sessionOverlapsGroups(session, incomingGroups) {
+function sessionOverlapsGroups(session, incomingGroups, incomingUnnumbered = []) {
     const existingKeys = new Set(
         getSessionGroups(session).flatMap(getStationIdentityKeys)
     );
-    return incomingGroups.some((group) =>
+    const stationOverlap = incomingGroups.some((group) =>
         getStationIdentityKeys(group).some((key) => existingKeys.has(key))
     );
+    const existingLocations = new Set(getSessionUnnumbered(session).map((row) => normalizeLocation(row.location)));
+    const noNumberOverlap = incomingUnnumbered.some((row) => existingLocations.has(normalizeLocation(row.location)));
+
+    return stationOverlap || noNumberOverlap;
 }
 
 async function saveCleaningReport() {
     const app = window.ppmcamera;
-
-    // Saving is independent of preview generation: build from the current checklist
-    // if no up-to-date report preview exists.
-    if (!app.currentReport || getElement("reportPanel").classList.contains("hidden")) {
-        const previousReport = app.currentReport;
-        generateCleaningReport();
-        if (!app.currentReport || app.currentReport === previousReport) return;
-    }
-
+    generateCleaningReport(false);
     const report = app.currentReport;
     if (!report) return;
 
-    const incomingGroups = getSessionGroups(report);
     const editing = app.editingSession;
-
-    // Other reports on the same date that share a station get merged together.
-    // The report being edited is NOT one of them: its new content REPLACES the old copy,
-    // otherwise cameras the user unticked would be merged straight back in.
-    const sameDateMatches = app.sessions.filter((session) =>
+    const matchingSessions = app.sessions.filter((session) =>
         session.date === report.date &&
-        !(editing && session.id === editing.id) &&
-        sessionOverlapsGroups(session, incomingGroups)
+        sessionOverlapsGroups(session, getSessionGroups(report), getSessionUnnumbered(report))
     );
+    const preferred = editing
+        ? app.sessions.find((session) => session.id === editing.id)
+        : matchingSessions[0];
 
-    if (sameDateMatches.length) {
-        const preferred = editing
-            ? (app.sessions.find((session) => session.id === editing.id) || report)
-            : sameDateMatches[0];
+    const recordToSave = {
+        ...report,
+        id: preferred?.id || report.id,
+        createdAt: preferred?.createdAt || report.createdAt,
+        updatedAt: new Date().toISOString()
+    };
 
-        let mergedGroups = [];
-        sameDateMatches.forEach((session) => {
-            mergedGroups = mergeSessionGroups(mergedGroups, getSessionGroups(session));
-        });
-        mergedGroups = mergeSessionGroups(mergedGroups, incomingGroups);
-
-        const mergedSession = {
-            ...preferred,
-            id: preferred.id,
-            stationId: mergedGroups.length === 1 ? mergedGroups[0].stationId : "",
-            stationName: mergedGroups.map((group) => group.stationName).join(" + "),
-            date: report.date,
-            // When editing, an emptied name box really means "no name".
-            preparedBy: editing
-                ? (report.preparedBy || "")
-                : (report.preparedBy || preferred.preparedBy || ""),
-            cameraNames: [...new Set(mergedGroups.flatMap((group) => group.cameraNames))],
-            stations: mergedGroups,
-            createdAt: preferred.createdAt || report.createdAt,
-            updatedAt: new Date().toISOString()
-        };
-
-        await saveRecord("sessions", mergedSession);
-
-        // Remove any other same-date records that were folded into the preferred one.
-        for (const duplicate of sameDateMatches) {
-            if (duplicate.id !== preferred.id) {
-                await deleteRecord("sessions", duplicate.id);
-            }
+    await saveRecord("sessions", recordToSave);
+    for (const duplicate of matchingSessions) {
+        if (duplicate.id !== recordToSave.id) {
+            await deleteRecord("sessions", duplicate.id);
         }
-
-        app.currentReport = mergedSession;
-        if (app.editingSession) {
-            exitEditMode();
-            await app.refreshData();
-            navigateTo("history");
-        } else {
-            await app.refreshData();
-        }
-        showToast("Matched history updated. Cameras merged into the existing report.");
-        return;
     }
 
-    // No same-date station match: save as a new history record.
-    await saveRecord("sessions", report);
-
-    if (app.editingSession) {
+    app.currentReport = recordToSave;
+    if (editing) {
         exitEditMode();
         await app.refreshData();
         navigateTo("history");
@@ -339,8 +309,18 @@ async function saveCleaningReport() {
     await app.refreshData();
     showToast("Cleaning report saved on this device.");
 }
+function refreshOpenReportPreview() {
+    const panel = getElement("reportPanel");
+    if (!panel || panel.classList.contains("hidden")) return;
 
-// Leave "edit saved report" mode and go back to a blank checklist.
+    generateCleaningReport(false);
+    if (window.ppmcamera.currentReport) {
+        getElement("reportText").value = formatCleaningReport(window.ppmcamera.currentReport);
+        panel.classList.remove("hidden");
+    } else {
+        panel.classList.add("hidden");
+    }
+}
 function exitEditMode() {
     const app = window.ppmcamera;
 
@@ -348,6 +328,7 @@ function exitEditMode() {
     app.currentReport = null;
     app.selectedStationIds.clear();
     app.selectedCameraIds.clear();
+    app.unnumbered = [];
 
     getElement("reportPanel").classList.add("hidden");
     getElement("cleanDate").value = getTodayDate();

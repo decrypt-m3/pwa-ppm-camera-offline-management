@@ -1,19 +1,13 @@
-/*
- * SHARED APPLICATION STATE
- * Feature files use this object to access the current data and selection.
- */
+/* Application state. */
+
 window.ppmcamera = {
     stations: [],
     cameras: [],
     sessions: [],
-
-    // Cleaning checklist selection.
     selectedStationIds: new Set(),   // one OR MORE stations (for combined reports)
     selectedCameraIds: new Set(),
+    unnumbered: [],
     currentReport: null,
-
-    // Set while a saved history record is being edited, otherwise null.
-    // Shape: { id, createdAt, keep: [{ stationId, stationName, names: [] }] }
     editingSession: null,
 
     async refreshData() {

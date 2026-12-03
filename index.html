@@ -7,7 +7,7 @@
     <meta name="description" content="Offline camera cleaning checklist and reports">
     <link rel="manifest" href="manifest.json">
 
-    <!-- Styles are separated by responsibility and page. -->
+    
     <link rel="stylesheet" href="css/base/reset.css">
     <link rel="stylesheet" href="css/base/variables.css">
     <link rel="stylesheet" href="css/layout.css">
@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="css/pages/manage.css">
     <link rel="stylesheet" href="css/simple-ui.css">
     <link rel="stylesheet" href="css/app-dialogs.css">
+    <link rel="stylesheet" href="css/mobile-refresh.css">
     <title>PPM Camera Management | Offline Cleaning List</title>
 </head>
 <body>
@@ -27,8 +28,8 @@
         <div class="brand">
             <div class="brandmark">PPM</div>
             <div>
-                <strong>Camera Management</strong>
-                <small>OFFLINE CLEANING LOG</small>
+                <strong>CAMERA MANAGEMENT</strong>
+                <small>Offline Cleaning Log</small>
             </div>
         </div>
         <span class="offline"><i></i> Offline ready</span>
@@ -45,7 +46,7 @@
         </aside>
 
         <main>
-            <!-- Dashboard -->
+            
             <section id="dashboard" class="view active">
                 <div class="pagehead">
                     <div>
@@ -56,12 +57,15 @@
                     <button class="primary" data-go="clean">＋ New cleaning session</button>
                 </div>
 
-                <div class="stats">
-                    <article><span>Stations</span><b id="statStations">0</b></article>
-                    <article><span>Registered cameras</span><b id="statCameras">0</b></article>
-                    <article><span>Cleaned today</span><b id="statToday">0</b></article>
-                    <article><span>Saved reports</span><b id="statReports">0</b></article>
-                </div>
+                <section class="stats-panel" aria-label="Cleaning statistics">
+                    <div class="stats-heading">Activity overview</div>
+                    <div class="stats">
+                        <div class="stat"><span>Stations</span><b id="statStations">0</b></div>
+                        <div class="stat"><span>Registered cameras</span><b id="statCameras">0</b></div>
+                        <div class="stat"><span>Cleaned today</span><b id="statToday">0</b></div>
+                        <div class="stat"><span>Saved reports</span><b id="statReports">0</b></div>
+                    </div>
+                </section>
 
                 <div class="panel">
                     <div class="panelhead">
@@ -78,18 +82,23 @@
                         <h2>Recent activity</h2>
                         <button class="textbtn" data-go="history">View history →</button>
                     </div>
-                    <div id="recent" class="recent"></div>
+                    <div id="recentCarousel" class="recent-carousel">
+                        <button class="recent-arrow" id="recentPrev" type="button" aria-label="Show newer activity" disabled>‹</button>
+                        <div id="recent" class="recent" aria-label="Recent cleaning activity"></div>
+                        <button class="recent-arrow" id="recentNext" type="button" aria-label="Show older activity" disabled>›</button>
+                    </div>
+                    <div id="recentPager" class="recent-pager" aria-live="polite">Recent cleaning activity</div>
                 </div>
             </section>
 
-            <!-- Cleaning checklist -->
+            
             <section id="clean" class="view">
                 <div class="pagehead">
                     <div>
                         <p class="eyebrow">FIELD CHECKLIST</p>
                         <h1>Cleaning checklist</h1>
                         <p class="muted">Select one or more stations and tick the cameras you cleaned. Search by camera number or location.</p>
-                    <!-- Back to Dashboard -->
+                    
                         <button
                             class="soft dashboard-back"
                             type="button"
@@ -100,7 +109,7 @@
                     </div>
                 </div>
 
-                <!-- Shown only while editing a saved report from History -->
+                
                 <div id="editBanner" class="edit-banner hidden">
                     <div>
                         <b>Editing a saved report</b>
@@ -110,26 +119,35 @@
                 </div>
 
                 <div class="panel">
-                    <!-- Multi-station picker: tap one or more stations to combine them in one report -->
-                    <span class="field-label">Stations <small>(tap one or more to combine)</small></span>
-                    <div id="stationPicker" class="station-picker"></div>
-
-                    <div class="checklist-meta">
-                        <label>Cleaning date
-                            <input id="cleanDate" type="date" readonly aria-readonly="true">
-                            <small>Set automatically · read only</small>
-                        </label>
-                        <label>Name <span class="optional">(optional)</span>
-                            <input id="cleanerName" type="text" maxlength="80" placeholder="Enter your name">
+                    
+                    <div class="checklist-meta checklist-meta-top">
+                        <div class="cleaning-date-line">
+                            <span class="meta-caption">Cleaning date</span>
+                            <div class="date-time-value">
+                                <input id="cleanDate" type="date" readonly aria-readonly="true" aria-label="Cleaning date">
+                                <span class="date-time-separator" aria-hidden="true">•</span>
+                                <time id="cleanTime" class="current-clean-time" aria-label="Current time">--:--</time>
+                            </div>
+                        </div>
+                        <label class="cleaner-name-field" for="cleanerName">
+                            <span class="meta-caption">Cleaned by <span class="optional">(optional)</span></span>
+                            <input id="cleanerName" type="text" maxlength="80" placeholder="Enter cleaner's name" autocomplete="name">
                         </label>
                     </div>
 
+                    
+                    <span class="field-label">Stations <small>(tap one or more to combine)</small></span>
+                    <div id="stationPicker" class="station-picker"></div>
+
                     <div class="toolbar">
-                        <input id="cameraSearch" class="search" placeholder="⌕  Search camera number or location…">
-                        <div>
-                            <button class="soft" id="selectAll">Select all</button>
-                            <button class="soft" id="clearAll">Clear</button>
+                        <input id="cameraSearch" class="search camera-search" type="search" autocomplete="off" placeholder="⌕  SEARCH CAMERA NAME / NUMBER…">
+                    </div>
+                    <div class="checklist-control-row">
+                        <div class="selection-tools">
+                            <button class="soft" id="selectAll" type="button">Select all</button>
+                            <button class="soft" id="clearAll" type="button">Clear</button>
                         </div>
+                        <button class="soft save-button" id="saveReport" type="button">Save to history</button>
                     </div>
 
                     <div class="selectionline">
@@ -146,13 +164,37 @@
                     </div>
                     <div id="cameraPager" class="camera-pager" aria-live="polite"></div>
 
+                    
+                    <div class="nonumber-box" id="noNumberBox">
+                        <div class="nonumber-head">
+                            <b>Cameras without a number</b>
+                            <small>Pick the location and how many you cleaned there.</small>
+                        </div>
+                        <div class="nonumber-form">
+                            <label>Location
+                                <select id="noNumLocation"></select>
+                            </label>
+                            <label id="noNumCustomWrap" class="hidden">Type the location
+                                <input id="noNumCustom" type="text" maxlength="60" placeholder="e.g. Pump house" autocomplete="off">
+                            </label>
+                            <label>How many
+                                <div class="nonumber-stepper">
+                                    <button type="button" id="noNumMinus" aria-label="One less">−</button>
+                                    <input id="noNumCount" type="number" min="1" max="999" value="1" inputmode="numeric">
+                                    <button type="button" id="noNumPlus" aria-label="One more">+</button>
+                                </div>
+                            </label>
+                            <button class="soft" id="noNumAdd" type="button">＋ Add</button>
+                        </div>
+                        <div id="noNumList" class="nonumber-list"></div>
+                    </div>
+
                     <div class="reportbar">
                         <div>
                             <b id="reportSummary">No cameras selected</b>
                             <small>Only selected cameras will appear in the report.</small>
                         </div>
                         <div class="checklist-actions">
-                            <button class="soft" id="saveReport" type="button">Save to history</button>
                             <button class="primary" id="generate">Generate report →</button>
                         </div>
                     </div>
@@ -176,14 +218,14 @@
                 </div>
             </section>
 
-            <!-- Cleaning history -->
+            
             <section id="history" class="view">
                 <div class="pagehead">
                     <div>
                         <p class="eyebrow">LOCAL RECORDS</p>
                         <h1>Cleaning history</h1>
-                        <p class="muted">History is stored only on this device.</p>
-                    <!-- Back to Dashboard -->
+                        <p class="muted">Showing today’s saved cleaning reports by default. Change the date range to view other days.</p>
+                    
                         <button
                             class="soft dashboard-back"
                             type="button"
@@ -206,14 +248,14 @@
                 </div>
             </section>
 
-            <!-- Inventory management -->
+            
             <section id="manage" class="view">
                 <div class="pagehead">
                     <div>
                         <p class="eyebrow">INVENTORY</p>
                         <h1>Manage stations &amp; cameras</h1>
                         <p class="muted">Imported camera list from JAPS IP List. You can still add or remove cameras here.</p>
-                    <!-- Back to Dashboard -->
+                    
                         <button
                             class="soft dashboard-back"
                             type="button"
@@ -223,24 +265,31 @@
                         </button>
                     </div>
                 </div>
-                <div class="panel">
+                <div class="panel manage-panel">
                     <h2>Add station</h2>
-                    <div class="inlineform">
+                    <div class="inlineform manage-add-form">
                         <input id="newStation" placeholder="Station name (e.g. G Station)">
                         <button class="primary" id="addStation">Add station</button>
                     </div>
-                    <div id="manageStations"></div>
+                    <div class="manage-toolbar">
+                        <div>
+                            <h2 class="manage-list-title">Station inventory</h2>
+                            <p class="muted">Open a station to manage its camera IDs.</p>
+                        </div>
+                        <input id="manageSearch" class="search" type="search" placeholder="Search station or camera…" autocomplete="off" aria-label="Search stations or cameras">
+                    </div>
+                    <div id="manageStations" class="manage-station-grid"></div>
                 </div>
             </section>
 
-            <!-- Backup -->
+            
             <section id="backup" class="view">
                 <div class="pagehead">
                     <div>
                         <p class="eyebrow">DATA CONTROL</p>
                         <h1>Backup &amp; restore</h1>
                         <p class="muted">Keep a separate backup of this device's local records.</p>
-                    <!-- Back to Dashboard -->
+                    
                         <button
                             class="soft dashboard-back"
                             type="button"
@@ -292,14 +341,14 @@
     </div>
 
     <nav class="mobile-nav">
-        <button class="active" data-view="dashboard">▦<small>Home</small></button>
-        <button data-view="clean">☑<small>Clean</small></button>
-        <button data-view="history">◷<small>History</small></button>
-        <button data-view="manage">⚙<small>Manage</small></button>
-        <button data-view="backup">⇧<small>Backup</small></button>
+        <button  class="active" data-view="dashboard">▦<small>Home</small></button>
+        <button  data-view="clean">☑<small>Clean</small></button>
+        <button  data-view="history">◷<small>History</small></button>
+        <button  data-view="manage">⚙<small>Manage</small></button>
+        <button  data-view="backup">⇧<small>Backup</small></button>
     </nav>
 
-    <!-- Alert Dialog for password input -->
+    
 
     <dialog id="adminLoginDialog" class="auth-dialog">
 
@@ -307,9 +356,7 @@
 
         <h2>Access Required.</h2>
 
-        <!-- <p>Enter the Password.</p>
-
-        <label for="adminPin">Enter Password</label> -->
+        
 
         <input
             type="password"
@@ -337,12 +384,12 @@
 
 </dialog>
 
-    <!-- Floating "back to top" button (shown on Dashboard and Cleaning checklist) -->
+    
     <button id="scrollTopButton" class="scroll-top hidden" type="button" aria-label="Scroll to top">↑</button>
 
     <div id="toast" class="toast" role="status"></div>
 
-    <!-- Scripts are plain JavaScript files, separated by feature. -->
+    
     <script src="js/data/camera-inventory.js"></script>
     <script src="js/core/database.js"></script>
     <script src="js/core/state.js"></script>

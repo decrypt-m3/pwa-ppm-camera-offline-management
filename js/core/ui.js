@@ -1,4 +1,5 @@
-/* Small shared user-interface helpers. */
+/* Shared interface utilities. */
+
 function getElement(id) {
     return document.getElementById(id);
 }
@@ -36,8 +37,6 @@ function navigateTo(viewName) {
     document.querySelectorAll("[data-view]").forEach((button) => {
         button.classList.toggle("active", button.dataset.view === viewName);
     });
-
-    // Leaving the checklist ends "edit saved report" mode.
     if (viewName !== "clean" && window.ppmcamera.editingSession) {
         exitEditMode();
     }

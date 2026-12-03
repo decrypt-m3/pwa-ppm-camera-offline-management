@@ -1,9 +1,8 @@
-// Tracks whether the administrator has signed in.
+/* Application navigation and event bindings. */
+
 let isAdminLoggedIn = false;
 
 function requireAdminAccess() {
-
-    // Already signed in?
     if (isAdminLoggedIn) {
         return Promise.resolve(true);
     }
@@ -12,8 +11,6 @@ function requireAdminAccess() {
     const form = getElement("adminLoginForm");
     const pinInput = getElement("adminPin");
     const cancelButton = getElement("cancelAdminLogin");
-
-    // Return a Promise so navigation waits for login.
     return new Promise((resolve) => {
 
         function finishAccess(allowed) {
@@ -66,39 +63,26 @@ function requireAdminAccess() {
     });
 }
 
-/*
- * APPLICATION ENTRY POINT
- * This file connects buttons to the functions in each feature module.
- */
+
 
 function connectNavigation() {
-
-    // Connect navigation buttons that use data-view.
     document.querySelectorAll("[data-view]").forEach((button) => {
 
         button.addEventListener("click", async () => {
 
             const viewName = button.dataset.view;
-
-            // Require administrator access for protected pages.
             if (
                 viewName === "manage" ||
                 viewName === "backup"
             ) {
                 const allowed = await requireAdminAccess();
-
-                // Stop here if the login was cancelled or denied.
                 if (!allowed) {
                     return;
                 }
             }
-
-            // Navigate only after access is granted.
             navigateTo(viewName);
         });
     });
-
-    // Connect navigation buttons that use data-go.
     document.querySelectorAll("[data-go]").forEach((button) => {
 
         button.addEventListener("click", async () => {
@@ -122,8 +106,6 @@ function connectNavigation() {
 }
 
 function connectChecklistButtons() {
-    // A report goes out of date if the date changes, so hide it until regenerated.
-    // Cleaning date is intentionally read-only; it is set automatically.
     getElement("cleanDate").readOnly = true;
 
     getElement("cancelEdit").addEventListener("click", () => {
@@ -133,8 +115,13 @@ function connectChecklistButtons() {
         showToast("Edit cancelled.");
     });
 
-    getElement("cameraSearch").addEventListener("input", renderCameraChecklist);
+    getElement("cameraSearch").addEventListener("input", () => {
+        renderCameraChecklist();
+        refreshOpenReportPreview();
+    });
+    getElement("cleanerName").addEventListener("input", refreshOpenReportPreview);
     setupCameraCarousel();
+    setupNoNumberCameras();
     getElement("selectAll").addEventListener("click", selectAllVisibleCameras);
     getElement("clearAll").addEventListener("click", clearCameraSelection);
     getElement("generate").addEventListener("click", generateCleaningReport);
@@ -149,6 +136,7 @@ function connectReportButtons() {
 
 function connectManagementButtons() {
     getElement("addStation").addEventListener("click", addStation);
+    getElement("manageSearch").addEventListener("input", applyManageSearch);
     getElement("historySearch").addEventListener("input", renderHistory);
     getElement("historyFrom").addEventListener("change", renderHistory);
     getElement("historyTo").addEventListener("change", renderHistory);
@@ -168,25 +156,17 @@ function connectBackupButtons() {
 function setupBackButton() {
 
     let isLeavingApp = false;
-
-    // Set the current application history.
     history.replaceState(
         { page: "PPM Camera Management" },
         "",
         location.href
     );
-
-    // Add a history entry to detect Back.
     history.pushState(
         { page: "PPM Camera Management" },
         "",
         location.href
     );
-
-    // Listen for the mobile or browser Back action.
     window.addEventListener("popstate", async () => {
-
-        // Don't ask again while leaving.
         if (isLeavingApp) return;
 
         const shouldExit = await appConfirm(
@@ -197,13 +177,9 @@ function setupBackButton() {
         if (shouldExit) {
 
             isLeavingApp = true;
-
-            // Continue Back navigation.
             history.back();
 
         } else {
-
-            // Restore the Back-button protection.
             history.pushState(
                 { page: "PPM Camera Management" },
                 "",
@@ -213,12 +189,26 @@ function setupBackButton() {
     });
 }
 
+function updateChecklistClock() {
+    const clock = getElement("cleanTime");
+    if (!clock) return;
+
+    const now = new Date();
+    clock.textContent = new Intl.DateTimeFormat(undefined, {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+    }).format(now);
+}
+
 async function startApplication() {
     try {
         await openDatabase();
         await seedDemoData();
 
         getElement("cleanDate").value = getTodayDate();
+        updateChecklistClock();
+        window.setInterval(updateChecklistClock, 30000);
 
         connectNavigation();
         setupBackButton();

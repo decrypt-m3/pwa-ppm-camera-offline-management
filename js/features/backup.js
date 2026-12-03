@@ -1,4 +1,5 @@
-/* BACKUP AND RESTORE: export/import locally stored application data or cleaning history only. */
+/* Backup and restore operations. */
+
 async function downloadBackup() {
     const backup = await exportDatabase();
     const file = new Blob([JSON.stringify(backup, null, 2)], {
@@ -44,8 +45,6 @@ async function downloadCleaningHistoryBackup() {
     URL.revokeObjectURL(downloadLink.href);
     showToast("Cleaning history backup downloaded.");
 }
-
-// Downloads a backup of just one saved report (before deleting it from history).
 async function downloadSingleCleaningRecordBackup(session) {
     const recordBackup = await exportSingleCleaningRecordBackup(session);
     const file = new Blob([JSON.stringify(recordBackup, null, 2)], {

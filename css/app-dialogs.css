@@ -1,4 +1,4 @@
-/* Consistent modal style for every app confirmation, choice and text prompt. */
+
 .app-dialog {
     width: min(92vw, 560px);
     max-width: 560px;
@@ -48,4 +48,4 @@
     .app-dialog-actions { gap: 10px; }
 }
 
-/* The checklist is now an endless sideways row: see "Endless side-scroll checklist" in checklist.css. */
+

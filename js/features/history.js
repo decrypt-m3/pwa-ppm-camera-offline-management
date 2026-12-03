@@ -1,68 +1,85 @@
-/* HISTORY: filter, copy, edit and delete locally saved cleaning sessions. */
+/* Cleaning history operations. */
 
-// Dates are saved as "YYYY-MM-DD", so plain text comparison sorts them correctly.
 function sessionIsInDateRange(session, fromDate, toDate) {
     if (fromDate && session.date < fromDate) return false;
     if (toDate && session.date > toDate) return false;
     return true;
 }
-
-// Shows "M: DP01, DP02" per station for combined reports, or just the list for one station.
 function describeSessionCameras(session) {
     const groups = getSessionGroups(session);
+    const noNumber = getSessionUnnumbered(session);
 
-    if (groups.length === 1) {
-        return escapeHtml(groups[0].cameraNames.join(", "));
-    }
+    const numberedHtml = groups.length === 1
+        ? escapeHtml(groups[0].cameraNames.join(", "))
+        : groups.map((group) =>
+            `<span class="history-group"><b>${escapeHtml(group.stationName)}:</b> ${escapeHtml(group.cameraNames.join(", "))}</span>`
+        ).join("");
 
-    return groups.map((group) =>
-        `<span class="history-group"><b>${escapeHtml(group.stationName)}:</b> ${escapeHtml(group.cameraNames.join(", "))}</span>`
-    ).join("");
+    const noNumberHtml = noNumber.length
+        ? `<span class="history-group"><b>No number:</b> ${noNumber.map((row) => escapeHtml(`${row.location} ×${row.count}`)).join(", ")}</span>`
+        : "";
+
+    return numberedHtml + noNumberHtml;
 }
 
 function renderHistory() {
     const app = window.ppmcamera;
     const searchText = (getElement("historySearch")?.value || "").toLowerCase();
-    let fromDate = getElement("historyFrom")?.value || "";
-    let toDate = getElement("historyTo")?.value || "";
-
-    // If the user picked the dates the wrong way round, swap them.
+    const today = getTodayDate();
+    const fromInput = getElement("historyFrom");
+    const toInput = getElement("historyTo");
+    if (fromInput && !fromInput.value) fromInput.value = today;
+    if (toInput && !toInput.value) toInput.value = today;
+    let fromDate = fromInput?.value || today;
+    let toDate = toInput?.value || today;
     if (fromDate && toDate && fromDate > toDate) {
         [fromDate, toDate] = [toDate, fromDate];
     }
 
     const matchingSessions = app.sessions.filter((session) => {
-        const searchableText = `${session.stationName} ${session.preparedBy || ""} ${session.cameraNames.join(" ")}`;
-
+        const searchableText = `${session.stationName} ${session.preparedBy || ""} ${session.cameraNames.join(" ")} ${getSessionUnnumbered(session).map((row) => row.location).join(" ")}`;
         return searchableText.toLowerCase().includes(searchText) &&
             sessionIsInDateRange(session, fromDate, toDate);
-    });
+    }).sort((a, b) =>
+        String(b.date).localeCompare(String(a.date)) ||
+        String(b.createdAt || "").localeCompare(String(a.createdAt || ""))
+    );
 
     getElement("historyCount").textContent =
         `Showing ${matchingSessions.length} of ${app.sessions.length} saved reports`;
+    const sessionsByDate = new Map();
+    matchingSessions.forEach((session) => {
+        if (!sessionsByDate.has(session.date)) sessionsByDate.set(session.date, []);
+        sessionsByDate.get(session.date).push(session);
+    });
 
-    getElement("historyList").innerHTML = matchingSessions.map((session) => `
-        <div class="history-item">
-            <div>
-                <b>${escapeHtml(session.stationName)} · ${escapeHtml(session.date)}</b>
-                ${session.preparedBy ? `<small>Prepared by: ${escapeHtml(session.preparedBy)}</small>` : ""}
-                <small>${describeSessionCameras(session)}</small>
+    getElement("historyList").innerHTML = [...sessionsByDate.entries()].map(([date, sessions]) => `
+        <section class="history-date-group">
+            <h3 class="history-date-heading">${escapeHtml(date)}</h3>
+            <div class="history-date-records">
+                ${sessions.map((session) => `
+                    <div class="history-item">
+                        <div>
+                            <b>${escapeHtml(session.stationName)}</b>
+                            ${session.preparedBy ? `<small>Prepared by: ${escapeHtml(session.preparedBy)}</small>` : ""}
+                            <small>${describeSessionCameras(session)}</small>
+                        </div>
+                        <div>
+                            <span class="tag">${countSessionCameras(session)} cameras</span>
+                            <button class="smallbtn" data-copy-session="${session.id}" type="button">Copy</button>
+                            <button class="smallbtn" data-edit-session="${session.id}" type="button">Edit</button>
+                            <button class="smallbtn del history-delete" data-delete-session="${session.id}" type="button">Delete</button>
+                        </div>
+                    </div>
+                `).join("")}
             </div>
-            <div>
-                <span class="tag">${session.cameraNames.length} cameras</span>
-                <button class="smallbtn" data-copy-session="${session.id}">Copy</button>
-                <button class="smallbtn" data-edit-session="${session.id}">Edit</button>
-                <button class="smallbtn del history-delete" data-delete-session="${session.id}" type="button">Delete</button>
-            </div>
-        </div>
+        </section>
     `).join("") || '<div class="empty">No matching cleaning history.</div>';
 
     document.querySelectorAll("[data-copy-session]").forEach((button) => {
         button.onclick = async () => {
-            const session = app.sessions.find(
-                (item) => item.id === button.dataset.copySession
-            );
-
+            const session = app.sessions.find((item) => item.id === button.dataset.copySession);
+            if (!session) return;
             await copyText(formatCleaningReport(session));
             showToast("Saved report copied.");
         };
@@ -79,17 +96,13 @@ function renderHistory() {
 
 function clearHistoryFilters() {
     getElement("historySearch").value = "";
-    getElement("historyFrom").value = "";
-    getElement("historyTo").value = "";
+    const today = getTodayDate();
+    getElement("historyFrom").value = today;
+    getElement("historyTo").value = today;
     renderHistory();
 }
 
-/*
- * EDIT: load a saved report back into the Cleaning checklist.
- * Stations are matched by id first, then by name (ids can change if the
- * inventory was re-imported). Camera names that are no longer in the
- * inventory are remembered in "keep" so editing never silently loses them.
- */
+
 function startEditingSession(sessionId) {
     const app = window.ppmcamera;
     const session = app.sessions.find((item) => item.id === sessionId);
@@ -97,6 +110,7 @@ function startEditingSession(sessionId) {
 
     app.selectedStationIds.clear();
     app.selectedCameraIds.clear();
+    app.unnumbered = getSessionUnnumbered(session).map((row) => ({ location: row.location, count: row.count }));
 
     const keep = [];
 
@@ -104,8 +118,6 @@ function startEditingSession(sessionId) {
         const station =
             app.stations.find((item) => item.id === group.stationId) ||
             app.stations.find((item) => item.name.toLowerCase() === group.stationName.toLowerCase());
-
-        // Station no longer exists: keep this group exactly as it was saved.
         if (!station) {
             keep.push({
                 stationId: group.stationId,

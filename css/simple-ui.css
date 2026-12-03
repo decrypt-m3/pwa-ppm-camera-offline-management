@@ -1,4 +1,3 @@
-/* * SIMPLE, LARGE UI * A little more spacing and readable text; intentionally plain and practical. */
 :root {
     --font: Arial, Helvetica, sans-serif;
     --background: #f4f5f7;
@@ -214,7 +213,7 @@ input, select, textarea {
         font-size: 11px;
     }
 }
-/* Administrator login dialog */
+
 .auth-dialog {
     width: min(90%, 400px);
     margin: auto;

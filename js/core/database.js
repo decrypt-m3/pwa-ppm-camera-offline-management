@@ -1,8 +1,5 @@
-/*
- * DATABASE MODULE
- * All records are stored in this browser/device using IndexedDB.
- * No cloud database or network synchronization is used.
- */
+/* Local database and migration routines. */
+
 const DB_NAME = "PPM Camera ManagementDB";
 const DB_VERSION = 1;
 let database = null;
@@ -79,11 +76,6 @@ async function seedDemoData() {
     if (!inventory.length) {
         throw new Error("Camera inventory file could not be loaded.");
     }
-
-    // Safe inventory migration: keep existing custom stations, custom cameras,
-    // and all cleaning history. Reuse existing base station IDs where possible.
-    // Imported cameras are matched by camera number + source, then reassigned
-    // to their new station group without replacing their record IDs.
     function getStationGroup(camera) {
         const cameraNo = camera.cameraNo || "";
         const description = camera.description || "";
@@ -146,8 +138,6 @@ async function seedDemoData() {
         };
         await saveRecord("cameras", record);
     }
-
-    // Normalize legacy camera IDs and saved history labels without losing records.
     const currentCameras = await getAll("cameras");
     for (const camera of currentCameras) {
         const normalizedName = String(camera.cameraNo || camera.name || "").replace(/-/g, "");
@@ -166,9 +156,6 @@ async function seedDemoData() {
             await saveRecord("sessions", session);
         }
     }
-
-    // Remove obsolete per-station fence groups created by the previous split
-    // migration, but only when no camera still references them.
     const allCamerasAfterImport = await getAll("cameras");
     const referencedStationIds = new Set(allCamerasAfterImport.map((camera) => camera.stationId));
     for (const oldStation of existingStations) {
@@ -219,8 +206,6 @@ async function exportCleaningHistoryBackup() {
         sessions: await getAll("sessions")
     };
 }
-
-// Backup of ONE saved report (used by "Delete" in Cleaning history).
 async function exportSingleCleaningRecordBackup(session) {
     return {
         version: 1,
@@ -252,8 +237,6 @@ async function importCleaningHistoryBackup(backup) {
     if (!validHistoryBackup) {
         throw new Error("Invalid cleaning history backup file.");
     }
-
-    // A single-record backup only adds / updates that record. It never wipes the other history.
     if (backup.scope !== "cleaning_record_only") {
         await clearTable("sessions");
     }

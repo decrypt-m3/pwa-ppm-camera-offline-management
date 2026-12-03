@@ -4,7 +4,7 @@
     gap: 8px;
 }
 
-/* Search + date filters */
+
 .history-filters {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 190px 190px auto;
@@ -13,7 +13,7 @@
     margin-bottom: 10px;
 }
 .history-filters > * {
-    min-width: 0;   /* lets date inputs shrink inside the grid instead of overflowing */
+    min-width: 0;   
 }
 .history-filters .search {
     max-width: none;
@@ -25,7 +25,7 @@
     margin-bottom: 8px;
 }
 
-/* Items can now hold more buttons and per-station lines */
+
 .history-item > div:first-child {
     flex: 1;
     min-width: 0;
@@ -52,7 +52,7 @@
 }
 
 
-/* Larger, clearer history text and touch targets */
+
 #historyList .history-item {
     gap: 14px;
     padding: 18px;
@@ -95,4 +95,29 @@
         flex: 1 1 auto;
         min-height: 46px;
     }
+}
+
+
+
+.history-date-group {
+    margin-top: 20px;
+}
+.history-date-group:first-child {
+    margin-top: 8px;
+}
+.history-date-heading {
+    margin: 0 0 9px;
+    padding: 11px 14px;
+    border-left: 4px solid #3475ed;
+    border-radius: 7px;
+    background: #edf4ff;
+    color: #1d3557;
+    font-size: 15px;
+    font-weight: 800;
+}
+.history-date-records {
+    padding-left: 10px;
+}
+.history-date-records .history-item:first-child {
+    border-top: 0;
 }

@@ -1,17 +1,18 @@
-/* CHECKLIST: multi-station selection, camera filtering and selection controls. */
+/* Cleaning checklist interactions. */
 
-// The checklist is one endless row that scrolls sideways (swipe on phones, arrow buttons on desktop).
-// Cameras are stacked in short columns; the row keeps going to the right until every camera is shown.
 const CAMERA_ROWS_PER_COLUMN = 5;
-let checklistSignature = "";   // detects when the list itself changed (search / stations) so we can jump back to the start
+const NO_NUMBER_LOCATIONS = [
+    "Seaside", "Seaside Road", "MxF", "Shock Fence", "Front Fence", "Desal",
+    "DFO", "MFO", "Parking", "G station Canteen", "Accommodation", "Main Road",
+    "Security/Main Gate", "CCR", "Store", "Workshop", "NGPRS", "Scrap Yard"
+];
+const OTHER_LOCATION_VALUE = "__other__";   // the "type it manually" choice
 
-// Returns the station objects the user has ticked, in the normal station order.
+let checklistSignature = "";   // detects when the list itself changed (search / stations) so we can jump back to the start
 function getSelectedStations() {
     const app = window.ppmcamera;
     return app.stations.filter((station) => app.selectedStationIds.has(station.id));
 }
-
-// One shared search rule, used by both the grid and "Select all".
 function cameraMatchesSearch(camera, searchText) {
     return (camera.cameraNo || camera.name).toLowerCase().includes(searchText) ||
         (camera.description || "").toLowerCase().includes(searchText);
@@ -19,8 +20,6 @@ function cameraMatchesSearch(camera, searchText) {
 
 function renderStationPicker() {
     const app = window.ppmcamera;
-
-    // Forget stations that were deleted from the inventory.
     const existingIds = new Set(app.stations.map((station) => station.id));
     app.selectedStationIds.forEach((id) => {
         if (!existingIds.has(id)) app.selectedStationIds.delete(id);
@@ -49,8 +48,6 @@ function toggleStation(stationId) {
 
     if (app.selectedStationIds.has(stationId)) {
         app.selectedStationIds.delete(stationId);
-
-        // Un-ticking a station also un-ticks its cameras.
         app.cameras
             .filter((camera) => camera.stationId === stationId)
             .forEach((camera) => app.selectedCameraIds.delete(camera.id));
@@ -58,9 +55,9 @@ function toggleStation(stationId) {
         app.selectedStationIds.add(stationId);
     }
 
-    getElement("reportPanel").classList.add("hidden");
     renderStationPicker();
     renderCameraChecklist();
+    refreshOpenReportPreview();
 }
 
 function renderEditBanner() {
@@ -76,8 +73,16 @@ function renderEditBanner() {
 
 function renderCameraChecklist() {
     const app = window.ppmcamera;
-    const selectedStations = getSelectedStations();
     const searchText = getElement("cameraSearch").value.trim().toLowerCase();
+    if (searchText) {
+        const matchedStationIds = new Set(app.cameras
+            .filter((camera) => cameraMatchesSearch(camera, searchText))
+            .map((camera) => camera.stationId));
+        matchedStationIds.forEach((stationId) => app.selectedStationIds.add(stationId));
+        if (matchedStationIds.size) renderStationPicker();
+    }
+
+    const selectedStations = getSelectedStations();
     const showGroupTitles = selectedStations.length > 1;
     const editingKeep = app.editingSession ? app.editingSession.keep : [];
 
@@ -94,9 +99,6 @@ function renderCameraChecklist() {
 
         totalCameras += stationCameras.length;
         selectedCount += stationCameras.filter((camera) => app.selectedCameraIds.has(camera.id)).length;
-
-        // While editing, cameras saved in the old report but missing from the inventory are
-        // listed too, so they can be unticked (and therefore removed) like any other camera.
         editingKeep.filter((entry) => entry.stationId === station.id).forEach((entry) => {
             const stillIn = new Set(entry.names);
             [...entry.names, ...(entry.removed || [])].forEach((name) => {
@@ -113,8 +115,6 @@ function renderCameraChecklist() {
             visibleTotal += items.length;
         }
     });
-
-    // Only jump back to the start when the list itself changed, not when a box is ticked.
     const grid = getElement("cameraGrid");
     const signature = blocks.map((block) => block.station.id + ":" + block.items.map((item) => item.camera.id).join(",")).join("|");
     const keepScroll = signature === checklistSignature ? grid.scrollLeft : 0;
@@ -138,9 +138,11 @@ function renderCameraChecklist() {
 
     const stationText = selectedStations.length > 1 ? ` in ${selectedStations.length} stations` : "";
     getElement("cameraCount").textContent = `${totalCameras} cameras${stationText}`;
-    getElement("selectedCount").textContent = selectedCount;
-    getElement("reportSummary").textContent = selectedCount
-        ? `${selectedCount} camera(s) selected${stationText}`
+    const noNumberTotal = getNoNumberTotal();
+    const allSelected = selectedCount + noNumberTotal;
+    getElement("selectedCount").textContent = allSelected;
+    getElement("reportSummary").textContent = allSelected
+        ? `${allSelected} camera(s) selected${stationText}${noNumberTotal ? ` (${noNumberTotal} without number)` : ""}`
         : "No cameras selected";
 
     const carousel = getElement("cameraCarousel");
@@ -174,8 +176,8 @@ function renderCameraChecklist() {
         checkbox.onchange = () => {
             if (checkbox.checked) app.selectedCameraIds.add(checkbox.dataset.camera);
             else app.selectedCameraIds.delete(checkbox.dataset.camera);
-            getElement("reportPanel").classList.add("hidden");
             renderCameraChecklist();
+            refreshOpenReportPreview();
         };
     });
 
@@ -192,15 +194,14 @@ function renderCameraChecklist() {
                 entry.names = entry.names.filter((item) => item !== name);
                 if (!entry.removed.includes(name)) entry.removed.push(name);
             }
-            getElement("reportPanel").classList.add("hidden");
             renderCameraChecklist();
+            refreshOpenReportPreview();
         };
     });
 
+    renderNoNumberList();
     renderEditBanner();
 }
-
-// ---- Side arrows for the endless sideways list ----
 function scrollCameraRow(direction) {
     const grid = getElement("cameraGrid");
     grid.scrollBy({ left: direction * Math.max(160, grid.clientWidth * 0.8), behavior: "smooth" });
@@ -237,12 +238,113 @@ function selectAllVisibleCameras() {
             .forEach((camera) => app.selectedCameraIds.add(camera.id));
     });
 
-    getElement("reportPanel").classList.add("hidden");
     renderCameraChecklist();
+    refreshOpenReportPreview();
 }
 
 function clearCameraSelection() {
     window.ppmcamera.selectedCameraIds.clear();
-    getElement("reportPanel").classList.add("hidden");
+    window.ppmcamera.unnumbered = [];
     renderCameraChecklist();
+    refreshOpenReportPreview();
+}
+
+
+function normalizeLocation(name) {
+    return String(name || "").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function getNoNumberTotal() {
+    return window.ppmcamera.unnumbered.reduce((sum, row) => sum + row.count, 0);
+}
+
+function addNoNumberCameras(location, count) {
+    const app = window.ppmcamera;
+    const cleanName = String(location || "").trim().replace(/\s+/g, " ");
+    const amount = Math.floor(Number(count));
+
+    if (!cleanName) return showToast("Choose a location or type one.");
+    if (!amount || amount < 1) return showToast("Enter how many cameras (1 or more).");
+
+    const existing = app.unnumbered.find(
+        (row) => normalizeLocation(row.location) === normalizeLocation(cleanName)
+    );
+    if (existing) existing.count = Math.min(999, existing.count + amount);   // merge
+    else app.unnumbered.push({ location: cleanName, count: Math.min(999, amount) });
+
+    renderCameraChecklist();
+    refreshOpenReportPreview();
+}
+
+function changeNoNumberCount(location, change) {
+    const app = window.ppmcamera;
+    const row = app.unnumbered.find(
+        (item) => normalizeLocation(item.location) === normalizeLocation(location)
+    );
+    if (!row) return;
+
+    row.count = Math.min(999, row.count + change);
+    if (row.count < 1) {
+        app.unnumbered = app.unnumbered.filter((item) => item !== row);
+    }
+    renderCameraChecklist();
+    refreshOpenReportPreview();
+}
+
+function renderNoNumberList() {
+    const app = window.ppmcamera;
+    const list = getElement("noNumList");
+    if (!list) return;
+
+    list.innerHTML = app.unnumbered.map((row) => `
+        <div class="nonumber-row">
+            <span><b>${escapeHtml(row.location)}</b> · ${row.count} camera${row.count === 1 ? "" : "s"}</span>
+            <span class="nonumber-row-actions">
+                <button type="button" class="smallbtn" data-nonum-minus="${escapeHtml(row.location)}" aria-label="One less">−</button>
+                <button type="button" class="smallbtn" data-nonum-plus="${escapeHtml(row.location)}" aria-label="One more">+</button>
+                <button type="button" class="smallbtn del" data-nonum-remove="${escapeHtml(row.location)}" aria-label="Remove">×</button>
+            </span>
+        </div>
+    `).join("");
+
+    list.querySelectorAll("[data-nonum-minus]").forEach((button) => {
+        button.onclick = () => changeNoNumberCount(button.dataset.nonumMinus, -1);
+    });
+    list.querySelectorAll("[data-nonum-plus]").forEach((button) => {
+        button.onclick = () => changeNoNumberCount(button.dataset.nonumPlus, 1);
+    });
+    list.querySelectorAll("[data-nonum-remove]").forEach((button) => {
+        button.onclick = () => changeNoNumberCount(button.dataset.nonumRemove, -999);
+    });
+}
+
+function setupNoNumberCameras() {
+    const select = getElement("noNumLocation");
+    const customWrap = getElement("noNumCustomWrap");
+    const customInput = getElement("noNumCustom");
+    const countInput = getElement("noNumCount");
+
+    select.innerHTML =
+        '<option value="">Choose a location…</option>' +
+        NO_NUMBER_LOCATIONS.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join("") +
+        `<option value="${OTHER_LOCATION_VALUE}">Other (type manually)…</option>`;
+    select.addEventListener("change", () => {
+        const isOther = select.value === OTHER_LOCATION_VALUE;
+        customWrap.classList.toggle("hidden", !isOther);
+        if (isOther) customInput.focus();
+    });
+
+    getElement("noNumMinus").addEventListener("click", () => {
+        countInput.value = Math.max(1, (Number(countInput.value) || 1) - 1);
+    });
+    getElement("noNumPlus").addEventListener("click", () => {
+        countInput.value = Math.min(999, (Number(countInput.value) || 0) + 1);
+    });
+
+    getElement("noNumAdd").addEventListener("click", () => {
+        const location = select.value === OTHER_LOCATION_VALUE ? customInput.value : select.value;
+        addNoNumberCameras(location, countInput.value);
+        countInput.value = 1;
+        customInput.value = "";
+    });
 }
