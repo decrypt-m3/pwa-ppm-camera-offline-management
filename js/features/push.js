@@ -8,7 +8,7 @@ function setupBackgroundPush(registration, dialog) {
  let optedOut=localStorage.getItem(preference)==='1', busy=false, registered=false;
  const confirmedKey='ppm-push-confirmed-endpoint';
  function paint(message, active=false) {
-   status.textContent=active?'Enabled':!supported?'Unavailable':Notification.permission==='denied'?'Blocked in settings':optedOut?'Disabled':message.startsWith('Connect')?'Internet required':message.startsWith('Notifications not ready')?'Retry needed':'Off'; status.title=message; banner.hidden=active||!supported||optedOut;
+   status.textContent=active?'Enabled':!supported?'Unavailable':Notification.permission==='denied'?'Blocked in settings':optedOut?'Disabled':message.startsWith('Connect')?'Internet required':message.startsWith('Notifications not ready')?'Retry needed':'Off'; status.title=message; status.setAttribute('aria-label',message); banner.hidden=active||!supported||optedOut;
    bannerText.textContent=message; enable.hidden=active||!supported; disable.hidden=!active; enable.disabled=disable.disabled=busy; bannerButton.disabled=false;
    enable.textContent=supported&&Notification.permission==='denied'?'Help':'Enable'; bannerButton.textContent=supported&&Notification.permission==='denied'?'Notification settings help':'Enable notifications';
  }

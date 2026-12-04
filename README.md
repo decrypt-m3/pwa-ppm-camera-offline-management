@@ -115,3 +115,6 @@ Non-blocking file-count update progress and notification-launch update prompt. A
 
 ## v34
 Notification panel displays file counts, elapsed time, approximate download ETA and browser activation status. Timing is stored locally for a completion message after a subsequent compatible update. No forced restart or database changes.
+
+## v35
+Full-width desktop layout, circular bell, notification replacement alerts and activation changes. Existing IndexedDB is unchanged. Android delivery depends on permission and push subscription.

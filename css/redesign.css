@@ -169,3 +169,7 @@ body, main { background: var(--background); }
 
 #updateDialog .update-timing{font-size:11px;color:#64748b;margin:5px 0;line-height:1.4}
 #updateDialog #updateCompleted{color:#166534}
+
+/* v35: full-width desktop and circular bell */
+@media(min-width:901px){.layout>main{width:100%;max-width:none;margin:0;box-sizing:border-box}}
+#updateBell{border-radius:50%!important;min-width:44px;min-height:44px;flex-shrink:0}

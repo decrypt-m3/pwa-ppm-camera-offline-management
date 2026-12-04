@@ -12,7 +12,7 @@ async function setupAppUpdates() {
     const timingKey='ppm-update-timing';
     function duration(ms) { const sec=Math.max(0,Math.round(ms/1000)); return Math.floor(sec/60)+' min '+(sec%60)+' sec'; }
     function persistTiming() { try { localStorage.setItem(timingKey,JSON.stringify({started, targetVersion, activating:applying})); } catch {} }
-    try { const previous=JSON.parse(localStorage.getItem(timingKey)||'null'); if(previous?.activating && previous.targetVersion==='v34' && previous.started){ completed.textContent='Updated to v34 · Completed in '+duration(Date.now()-previous.started); completed.hidden=false; localStorage.removeItem(timingKey); } } catch {} 
+    try { const previous=JSON.parse(localStorage.getItem(timingKey)||'null'); if(previous?.activating && previous.targetVersion==='v35' && previous.started){ completed.textContent='Updated to v35 · Completed in '+duration(Date.now()-previous.started); completed.hidden=false; localStorage.removeItem(timingKey); } } catch {} 
     function refreshTiming() {
         if(!started || phase==='idle') return;
         const elapsed=Date.now()-started;
@@ -33,8 +33,8 @@ async function setupAppUpdates() {
         if (percent == null) bar.removeAttribute('value'); else bar.value=percent;
     }
     function showOffer() {
-        if (offer.open || (!registration.waiting && !registration.installing && (!latestVersion || latestVersion==='v34'))) return;
-        getElement('updateOfferText').textContent='A new version '+(latestVersion && latestVersion!=='v34'?latestVersion+' ':'')+'is available. Continue working while it downloads. Restart only after saving your work.';
+        if (offer.open || (!registration.waiting && !registration.installing && (!latestVersion || latestVersion==='v35'))) return;
+        getElement('updateOfferText').textContent='A new version '+(latestVersion && latestVersion!=='v35'?latestVersion+' ':'')+'is available. Continue working while it downloads. Restart only after saving your work.';
         if (!document.querySelector('dialog[open]')) offer.showModal();
         else showToast('Update available. Open Notifications to install.');
     }
@@ -44,9 +44,9 @@ async function setupAppUpdates() {
     const versionInfo = getElement("versionInfo");
     function refreshPermission() { return 'Notification' in window ? Notification.permission : 'unsupported'; }
     async function sendDeviceAlert() {
-        if (refreshPermission() !== 'granted' || !registration?.active) return false;
+        if (localStorage.getItem('ppm-push-opt-out')==='1' || refreshPermission() !== 'granted' || !registration?.active) return false;
         try {
-            await registration.showNotification('PPM Camera Management update', {body:'A new app version is ready.',tag:'ppm-update',icon:new URL('./assets/icons/icon-192.png',registration.scope).href,data:{url:registration.scope}});
+            await registration.showNotification('PPM Camera Management update', {body:'A new app version is ready.',tag:'ppm-update',renotify:true,icon:new URL('./assets/icons/icon-192.png',registration.scope).href,data:{url:registration.scope}});
             return true;
         } catch(error) { console.warn('Update alert:',error); return false; }
     }
@@ -106,13 +106,13 @@ async function setupAppUpdates() {
         if (!registration.waiting) return;
         if (!await appConfirm('Installing reloads the app. Unsaved checklist selections will be lost. Have you saved your work?', 'Install update?')) return;
         if (!registration.waiting) return;
-        applying = true; targetVersion=targetVersion || latestVersion; persistTiming(); apply.disabled = true; paintProgress('Activating update…',null); registration.waiting.postMessage('SKIP_WAITING');
+        applying = true; targetVersion=targetVersion || latestVersion; persistTiming(); apply.disabled = true; paintProgress('Activating update…',null); const worker=registration.waiting; worker.addEventListener('statechange',()=>{if(applying && worker.state==='activated' && navigator.serviceWorker.controller===worker) location.reload();}); worker.postMessage('SKIP_WAITING');
         setTimeout(()=>{if(applying){apply.disabled=false;status.textContent="If installation is still pending, close other app tabs and reopen.";}},15000);
     };
     async function checkNow(manual = false) {
         if (!navigator.onLine) { if (manual && !registration.waiting) status.textContent = 'Offline. Connect to the internet to check for updates.'; return; }
         if(checking) return; checking=true;
-        try { const response = await fetch("./version.json?t=" + Date.now(), {cache:"no-store"}); if(response.ok){const latest=await response.json();latestVersion=latest.version;versionInfo.textContent="Installed: v34 · Published: "+latest.version;} } catch {}
+        try { const response = await fetch("./version.json?t=" + Date.now(), {cache:"no-store"}); if(response.ok){const latest=await response.json();latestVersion=latest.version;versionInfo.textContent="Installed: v35 · Published: "+latest.version;} } catch {}
         try { await registration.update(); available(); if (manual && !registration.waiting) status.textContent = registration.installing ? 'Checking and preparing update…' : 'No update ready yet.'; }
         catch { if (manual && !registration.waiting) status.textContent = 'Could not check for updates. Try again later.'; } finally { checking=false; }
     }
@@ -126,8 +126,8 @@ async function setupAppUpdates() {
             if(registration.waiting){applying=true;targetVersion=targetVersion || latestVersion;persistTiming();registration.waiting.postMessage('SKIP_WAITING');return;}
             if(registration.installing){repairStatus.textContent='Update preparing. Wait for Install update.';return;}
             // Refill the current cache before reloading; never delete IndexedDB.
-            const published=await response.json(); if(published.version !== 'v34'){repairStatus.textContent='New version published. Check for updates again shortly.';return;}
-            const cache=await caches.open('ppm-camera-v34');
+            const published=await response.json(); if(published.version !== 'v35'){repairStatus.textContent='New version published. Check for updates again shortly.';return;}
+            const cache=await caches.open('ppm-camera-v35');
             const keys=await cache.keys();
             if(!keys.length) throw Error('No cached resources');
             await cache.addAll(keys.map(r=>new Request(r,{cache:'reload'})));

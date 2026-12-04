@@ -1,6 +1,6 @@
 /* Offline asset caching. */
 
-const CACHE_NAME = "ppm-camera-v34";
+const CACHE_NAME = "ppm-camera-v35";
 
 const APP_FILES = [
     "./",
@@ -45,7 +45,7 @@ async function broadcast(data) {
     const clients = await self.clients.matchAll({type:'window', includeUncontrolled:true});
     for (const client of clients) client.postMessage(data);
 }
-let progress = {type:'PPM_PROGRESS', done:0, total:APP_FILES.length, startedAt:Date.now(), version:'v34'};
+let progress = {type:'PPM_PROGRESS', done:0, total:APP_FILES.length, startedAt:Date.now(), version:'v35'};
 self.addEventListener("install", event => {
     event.waitUntil((async () => {
         const cache = await caches.open(CACHE_NAME);
@@ -62,20 +62,16 @@ self.addEventListener("install", event => {
                 }));
             }
         } catch (error) {
-            await broadcast({type:'PPM_UPDATE_ERROR',version:'v34'});
+            await broadcast({type:'PPM_UPDATE_ERROR',version:'v35'});
             throw error;
         }
     })());
 });
 
 self.addEventListener("activate", (event) => {
-    event.waitUntil(
-        caches.keys().then((cacheNames) => Promise.all(
-            cacheNames
-                .filter((name) => name !== CACHE_NAME && (name.startsWith("ppm-camera-") || name.startsWith("ppm-no-number-cameras-")))
-                .map((name) => caches.delete(name))
-        )).then(() => self.clients.claim())
-    );
+    event.waitUntil(self.clients.claim());
+    // Retain previous caches during takeover to avoid blocking activation.
+
 });
 
 self.addEventListener("fetch", (event) => {
@@ -97,5 +93,5 @@ self.addEventListener('notificationclick', event => {event.notification.close();
 self.addEventListener('push', event => {
  let payload={};try{payload=event.data.json();}catch{}
  const version=typeof payload.version==='string' && /^v[0-9]+$/.test(payload.version)?payload.version:'';
- event.waitUntil(self.registration.showNotification('PPM update available'+(version?' · '+version:''),{body:'Tap to open PPM and check for the update.',tag:'ppm-update',icon:new URL('assets/icons/icon-192.png',self.registration.scope).href}));
+ event.waitUntil(self.registration.showNotification('PPM update available'+(version?' · '+version:''),{body:'Tap to open PPM and check for the update.',tag:'ppm-update',renotify:true,icon:new URL('assets/icons/icon-192.png',self.registration.scope).href}));
 });
