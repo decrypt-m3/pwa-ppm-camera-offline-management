@@ -7,13 +7,34 @@ async function setupAppUpdates() {
     const strip=getElement('updateProgress'), bar=getElement('updateProgressBar'), progressText=getElement('updateProgressText');
     const offer=getElement('updateOffer');
     const ring=getElement("bellProgress");
+    const timing=getElement('updateTiming'), files=getElement('updateFiles'), completed=getElement('updateCompleted');
+    let started=0, sample=null, phase='idle', targetVersion=null;
+    const timingKey='ppm-update-timing';
+    function duration(ms) { const sec=Math.max(0,Math.round(ms/1000)); return Math.floor(sec/60)+' min '+(sec%60)+' sec'; }
+    function persistTiming() { try { localStorage.setItem(timingKey,JSON.stringify({started, targetVersion, activating:applying})); } catch {} }
+    try { const previous=JSON.parse(localStorage.getItem(timingKey)||'null'); if(previous?.activating && previous.targetVersion==='v34' && previous.started){ completed.textContent='Updated to v34 · Completed in '+duration(Date.now()-previous.started); completed.hidden=false; localStorage.removeItem(timingKey); } } catch {} 
+    function refreshTiming() {
+        if(!started || phase==='idle') return;
+        const elapsed=Date.now()-started;
+        let text='Elapsed: '+duration(elapsed);
+        if(phase==='download' && sample?.done>0 && sample.done<sample.total) {
+            const remaining=(sample.total-sample.done)*(sample.received-started)/sample.done;
+            text+=' · Est. '+duration(Math.max(0,remaining-(Date.now()-sample.received)))+' remaining';
+        } else if(phase==='activate') text+=' · Waiting for browser';
+        else if(phase==='ready') text='Download completed in '+duration(sample ? sample.received-started : elapsed);
+        timing.textContent=text;
+    }
+    setInterval(refreshTiming,1000);
     function paintProgress(message, percent, ready=false) {
+        if(!started) started=Date.now();
+        phase=ready?'ready':message.startsWith('Activating')?'activate':message.startsWith('Downloading')?'download':'prepare';
+        refreshTiming();
         strip.hidden=false; bar.hidden=false; progressText.textContent=message; ring.hidden=ready; ring.classList.toggle("spinning",percent==null); ring.style.setProperty("--progress",(percent??25)+"%"); bell.setAttribute("aria-label", "Notifications · "+message);
         if (percent == null) bar.removeAttribute('value'); else bar.value=percent;
     }
     function showOffer() {
-        if (offer.open || (!registration.waiting && !registration.installing && (!latestVersion || latestVersion==='v33'))) return;
-        getElement('updateOfferText').textContent='A new version '+(latestVersion && latestVersion!=='v33'?latestVersion+' ':'')+'is available. Continue working while it downloads. Restart only after saving your work.';
+        if (offer.open || (!registration.waiting && !registration.installing && (!latestVersion || latestVersion==='v34'))) return;
+        getElement('updateOfferText').textContent='A new version '+(latestVersion && latestVersion!=='v34'?latestVersion+' ':'')+'is available. Continue working while it downloads. Restart only after saving your work.';
         if (!document.querySelector('dialog[open]')) offer.showModal();
         else showToast('Update available. Open Notifications to install.');
     }
@@ -57,6 +78,11 @@ async function setupAppUpdates() {
         if(e.data === "PPM_CHECK_UPDATE") { checkNow(true).then(showOffer); return; }
         if(e.source !== registration.installing && e.source !== registration.waiting) return;
         if(e.data?.type==='PPM_PROGRESS' && e.data.total>0 && !registration.waiting) {
+            targetVersion=e.data.version || latestVersion;
+            if(e.data.startedAt && e.data.startedAt<=Date.now()) started=e.data.startedAt;
+            sample={done:e.data.done,total:e.data.total,received:Date.now()};
+            files.textContent=sample.done+' of '+sample.total+' files downloaded';
+            persistTiming();
             const percent=Math.floor(100*e.data.done/e.data.total);
             paintProgress('Downloading update · '+percent+'%',percent);
         }
@@ -65,6 +91,7 @@ async function setupAppUpdates() {
     function watch() {
         const worker=registration.installing;
         if(!worker)return;
+        started=Date.now(); sample=null; files.textContent=''; completed.hidden=true;
         paintProgress('Preparing update…',null);
         worker.addEventListener('statechange',()=>{
             if(worker.state==='installed') available();
@@ -79,13 +106,13 @@ async function setupAppUpdates() {
         if (!registration.waiting) return;
         if (!await appConfirm('Installing reloads the app. Unsaved checklist selections will be lost. Have you saved your work?', 'Install update?')) return;
         if (!registration.waiting) return;
-        applying = true; apply.disabled = true; paintProgress('Activating update…',null); registration.waiting.postMessage('SKIP_WAITING');
+        applying = true; targetVersion=targetVersion || latestVersion; persistTiming(); apply.disabled = true; paintProgress('Activating update…',null); registration.waiting.postMessage('SKIP_WAITING');
         setTimeout(()=>{if(applying){apply.disabled=false;status.textContent="If installation is still pending, close other app tabs and reopen.";}},15000);
     };
     async function checkNow(manual = false) {
         if (!navigator.onLine) { if (manual && !registration.waiting) status.textContent = 'Offline. Connect to the internet to check for updates.'; return; }
         if(checking) return; checking=true;
-        try { const response = await fetch("./version.json?t=" + Date.now(), {cache:"no-store"}); if(response.ok){const latest=await response.json();latestVersion=latest.version;versionInfo.textContent="Installed: v33 · Published: "+latest.version;} } catch {}
+        try { const response = await fetch("./version.json?t=" + Date.now(), {cache:"no-store"}); if(response.ok){const latest=await response.json();latestVersion=latest.version;versionInfo.textContent="Installed: v34 · Published: "+latest.version;} } catch {}
         try { await registration.update(); available(); if (manual && !registration.waiting) status.textContent = registration.installing ? 'Checking and preparing update…' : 'No update ready yet.'; }
         catch { if (manual && !registration.waiting) status.textContent = 'Could not check for updates. Try again later.'; } finally { checking=false; }
     }
@@ -96,11 +123,11 @@ async function setupAppUpdates() {
         try {
             const response=await fetch('./version.json?t='+Date.now(),{cache:'no-store'}); if(!response.ok) throw Error('Server unavailable');
             await registration.update();
-            if(registration.waiting){applying=true;registration.waiting.postMessage('SKIP_WAITING');return;}
+            if(registration.waiting){applying=true;targetVersion=targetVersion || latestVersion;persistTiming();registration.waiting.postMessage('SKIP_WAITING');return;}
             if(registration.installing){repairStatus.textContent='Update preparing. Wait for Install update.';return;}
             // Refill the current cache before reloading; never delete IndexedDB.
-            const published=await response.json(); if(published.version !== 'v33'){repairStatus.textContent='New version published. Check for updates again shortly.';return;}
-            const cache=await caches.open('ppm-camera-v33');
+            const published=await response.json(); if(published.version !== 'v34'){repairStatus.textContent='New version published. Check for updates again shortly.';return;}
+            const cache=await caches.open('ppm-camera-v34');
             const keys=await cache.keys();
             if(!keys.length) throw Error('No cached resources');
             await cache.addAll(keys.map(r=>new Request(r,{cache:'reload'})));

@@ -166,3 +166,6 @@ body, main { background: var(--background); }
 #updateDialog #updateProgress progress[hidden]{display:none!important}
 #updateDialog #updateStatus{color:#64748b;font-size:12px}
 @media(prefers-reduced-motion:reduce){#bellProgress.spinning{animation:none}}
+
+#updateDialog .update-timing{font-size:11px;color:#64748b;margin:5px 0;line-height:1.4}
+#updateDialog #updateCompleted{color:#166534}

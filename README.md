@@ -112,3 +112,6 @@ Non-blocking file-count update progress and notification-launch update prompt. A
 
 ## v33
 - Compact notification center with bell progress ring, inline progress and outside-tap dismissal.
+
+## v34
+Notification panel displays file counts, elapsed time, approximate download ETA and browser activation status. Timing is stored locally for a completion message after a subsequent compatible update. No forced restart or database changes.
