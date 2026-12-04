@@ -1,0 +1,483 @@
+.toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: 16px 0;
+}
+.selectionline {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+}
+.selectionline strong {
+    color: var(--blue);
+}
+.camera-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    padding: 16px 0;
+}
+.camera {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 13px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+}
+.camera input {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    accent-color: var(--blue);
+}
+.camera.selected {
+    background: #eff5ff;
+    border-color: #8fb0fa;
+    color: #1e55c8;
+}
+.reportbar {
+    border-top: 1px solid var(--line);
+    padding-top: 17px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+}
+.reportbar b, .reportbar small {
+    display: block;
+}
+.reportbar small {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+}
+.hint {
+    font-size: 11px;
+    color: var(--muted);
+    margin: 12px 0 0;
+}
+@media (max-width: 800px) {
+    .toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+    .search {
+        max-width: none;
+    }
+    .camera-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .reportbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+    .reportbar .primary {
+        width: 100%;
+    }
+}
+
+/* Multi-station picker */
+.field-label {
+    display: block;
+    font-size: 15px;
+    color: #536178;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+.field-label small {
+    font-weight: 400;
+    color: var(--muted);
+}
+.station-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+.station-chip {
+    border: 1px solid #d5dbe3;
+    background: white;
+    color: #44536a;
+    padding: 10px 18px;
+    border-radius: 999px !important;
+    font-weight: 700;
+    font-size: 15px;
+}
+.station-chip.selected {
+    background: var(--pale-blue);
+    border-color: #2870c9;
+    color: var(--blue);
+}
+.formrow.single {
+    grid-template-columns: 1fr;
+    max-width: 320px;
+}
+
+/* Heading shown above each station when several are combined */
+.camera-group-title {
+    grid-column: 1 / -1;
+    margin-top: 8px;
+    padding: 8px 0 6px;
+    border-bottom: 2px solid var(--line);
+    font-weight: 800;
+    font-size: 17px;
+    color: var(--ink);
+}
+.camera-group-title small {
+    color: var(--muted);
+    font-weight: 600;
+    margin-left: 8px;
+}
+
+/* Banner shown while editing a saved report */
+.edit-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    background: #fff7e0;
+    border: 1px solid #f0d58a;
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 18px;
+}
+.edit-banner b,
+.edit-banner small {
+    display: block;
+}
+.edit-banner small {
+    color: #6b5a1f;
+    margin-top: 4px;
+}
+@media (max-width: 800px) {
+    .edit-banner {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
+
+/* Cleaner metadata fields */
+.checklist-meta {
+    display: grid;
+    grid-template-columns: minmax(180px, 240px) minmax(220px, 1fr);
+    gap: 14px;
+    max-width: 620px;
+    margin: 18px 0 8px;
+}
+.checklist-meta label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    color: #536178;
+    font-size: 13px;
+    font-weight: 700;
+}
+.checklist-meta input {
+    width: 100%;
+    min-height: 44px;
+}
+.checklist-meta input[readonly] {
+    background: #f1f4f8;
+    color: #59677b;
+    cursor: not-allowed;
+}
+.checklist-meta label small,
+.optional {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 400;
+    display: flex;
+}
+.station-picker {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+}
+.station-chip {
+    min-height: 46px;
+    border-radius: 12px !important;
+    padding: 11px 12px;
+}
+.camera-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.camera {
+    min-height: 62px;
+    padding: 12px;
+    align-items: flex-start;
+}
+.camera-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+.camera-info small {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.35;
+}
+#reportPanel .buttonrow {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+#reportPanel .buttonrow button {
+    min-height: 46px;
+}
+@media (max-width: 800px) {
+    .checklist-meta {
+        grid-template-columns: 1fr;
+        max-width: none;
+    }
+    .station-picker {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+    }
+    .station-chip {
+        width: 100%;
+        min-width: 0;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+    }
+    .camera-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .camera {
+        min-height: 58px;
+        padding: 13px;
+    }
+    #reportPanel .buttonrow {
+        grid-template-columns: 1fr;
+    }
+    #reportPanel .buttonrow button {
+        width: 100%;
+    }
+}
+
+/* Keep saving and report preview as separate checklist actions. */
+.checklist-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    align-items: center;
+    justify-content: flex-end;
+}
+@media (max-width: 560px) {
+    .checklist-actions {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr;
+    }
+    .checklist-actions button {
+        width: 100%;
+        min-height: 44px;
+    }
+}
+
+
+/* Slide-style checklist pagination */
+.camera-pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 14px 10px 18px;
+    margin: 0 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #f7f9fc;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 800;
+    text-align: center;
+}
+.camera-pager small {
+    display: block;
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+}
+.camera-pager button {
+    min-height: 42px;
+    min-width: 105px;
+}
+.camera-pager button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+@media (max-width: 560px) {
+    .camera-pager {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+    .camera-pager span {
+        grid-column: 1 / -1;
+        grid-row: 1;
+    }
+    .camera-pager button {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
+
+/* Explicit Yes / No choice shown before deleting a history record. */
+.history-choice-dialog {
+    width: min(92vw, 440px);
+    max-width: 440px;
+    border: 0;
+    border-radius: 16px;
+    padding: 0;
+    box-shadow: 0 18px 55px rgba(0, 0, 0, .28);
+}
+.history-choice-dialog::backdrop {
+    background: rgba(15, 23, 42, .58);
+}
+.history-choice-content {
+    padding: 24px;
+}
+.history-choice-content h2 {
+    margin: 0 0 10px;
+    font-size: 21px;
+    line-height: 1.3;
+}
+.history-choice-content p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.55;
+}
+.history-choice-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 22px;
+}
+.history-choice-actions button {
+    min-height: 48px;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+
+/* ===== Endless side-scroll checklist ===== */
+.camera-carousel {
+    position: relative;
+    margin: 6px 0 4px;
+}
+#cameraGrid.camera-grid {
+    display: flex;
+    align-items: flex-start;
+    gap: 22px;
+    padding: 14px 2px 18px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;   /* a sideways swipe never triggers browser "back" */
+    touch-action: pan-x pan-y;        /* swipe left/right here, page still scrolls up/down */
+    scrollbar-width: thin;
+}
+#cameraGrid .empty { flex: 1 0 100%; }
+.camera-block {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+}
+.camera-block .camera-group-title {
+    margin-top: 0;
+    position: sticky;
+    left: 0;
+    align-self: flex-start;
+}
+.camera-columns {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(var(--rows, 5), auto);
+    grid-auto-columns: 250px;
+    gap: 10px;
+}
+#cameraGrid .camera {
+    min-width: 0;
+    scroll-snap-align: start;
+    scroll-margin-left: 4px;
+}
+#cameraGrid .camera-info { overflow-wrap: anywhere; }
+
+/* Left / right buttons, centred vertically on both sides */
+.carousel-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 5;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50% !important;
+    border: 1px solid #c7d3e6;
+    background: rgba(255, 255, 255, .94);
+    color: var(--blue);
+    font-size: 30px;
+    line-height: 1;
+    box-shadow: 0 3px 12px rgba(20, 40, 80, .22);
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+.carousel-arrow.left { left: -6px; }
+.carousel-arrow.right { right: -6px; }
+.camera-carousel.has-cameras .carousel-arrow { display: flex; }
+.carousel-arrow:disabled { opacity: 0; pointer-events: none; }
+
+@media (max-width: 800px) {
+    #cameraGrid.camera-grid { gap: 14px; }
+    .camera-columns {
+        grid-auto-columns: min(44vw, 200px);
+        gap: 9px;
+    }
+    #cameraGrid .camera {
+        padding: 11px 9px;
+        gap: 8px;
+        min-height: 74px;
+    }
+    #cameraGrid .camera input { width: 21px; height: 21px; }
+    #cameraGrid .camera-info strong { font-size: 15px; }
+    #cameraGrid .camera-info small { font-size: 11px; }
+    .carousel-arrow { width: 40px; height: 40px; opacity: .92; }
+    .carousel-arrow.left { left: -4px; }
+    .carousel-arrow.right { right: -4px; }
+}
+.camera-pager {
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    font-weight: 700;
+    font-size: 13px;
+    border-radius: 10px;
+}
+
+/* Keep the wide sideways list from stretching the whole page on desktop. */
+.layout > main,
+#clean,
+#clean .panel,
+.camera-carousel {
+    min-width: 0;
+    max-width: 100%;
+}
+.camera-carousel { width: 100%; }
+#clean .panel { overflow: hidden; }
+.camera-carousel .carousel-arrow.left { left: 4px; }
+.camera-carousel .carousel-arrow.right { right: 4px; }

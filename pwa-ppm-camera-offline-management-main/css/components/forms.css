@@ -1,0 +1,53 @@
+.formrow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+label {
+    font-size: 12px;
+    color: #536178;
+    font-weight: 700;
+}
+select, input, textarea {
+    font: 13px var(--font);
+    color: var(--ink);
+    border: 1px solid #dfe5ee;
+    border-radius: 9px;
+    padding: 12px;
+    background: white;
+    outline: none;
+    width: 100%;
+    margin-top: 7px;
+}
+select:focus, input:focus, textarea:focus {
+    border-color: #7da4f8;
+}
+.search {
+    max-width: 340px;
+    margin: 0;
+}
+textarea {
+    resize: vertical;
+    line-height: 1.6;
+    font-family: ui-monospace, monospace;
+}
+.inlineform {
+    display: flex;
+    gap: 10px;
+    margin: 12px 0 18px;
+}
+.inlineform input {
+    margin: 0;
+}
+@media (max-width: 800px) {
+    .formrow {
+        grid-template-columns: 1fr;
+    }
+    .inlineform {
+        flex-direction: column;
+    }
+    .inlineform button {
+        width: 100%;
+    }
+}
