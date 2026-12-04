@@ -223,7 +223,7 @@ async function startApplication() {
         renderCameraChecklist();
 
         if ("serviceWorker" in navigator && location.protocol !== "file:") {
-            navigator.serviceWorker.register("./service-worker.js").catch(console.error);
+            setupAppUpdates().catch(console.error);
         }
     } catch (error) {
         console.error("PPM Camera Management startup error:", error);

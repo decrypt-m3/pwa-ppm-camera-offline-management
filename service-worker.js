@@ -1,6 +1,10 @@
 /* Offline asset caching. */
 
+<<<<<<< HEAD
 const CACHE_NAME = "ppm-no-number-cameras-v20";
+=======
+const CACHE_NAME = "ppm-camera-v21";
+>>>>>>> 2b9b214 (applied crm-based design and Device update alerts)
 
 const APP_FILES = [
     "./",
@@ -31,6 +35,8 @@ const APP_FILES = [
     "./js/features/manage.js",
     "./js/features/backup.js",
     "./js/features/scroll.js",
+    "./css/redesign.css",
+    "./js/features/updates.js",
     "./js/app.js"
 ];
 
@@ -44,7 +50,7 @@ self.addEventListener("activate", (event) => {
     event.waitUntil(
         caches.keys().then((cacheNames) => Promise.all(
             cacheNames
-                .filter((name) => name !== CACHE_NAME)
+                .filter((name) => name !== CACHE_NAME && (name.startsWith("ppm-camera-") || name.startsWith("ppm-no-number-cameras-")))
                 .map((name) => caches.delete(name))
         ))
     );
@@ -67,3 +73,5 @@ self.addEventListener("fetch", (event) => {
         })
     );
 });
+
+self.addEventListener("message", event => { if (event.data === "SKIP_WAITING") self.skipWaiting(); });

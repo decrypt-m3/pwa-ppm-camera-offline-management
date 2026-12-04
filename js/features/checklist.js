@@ -33,7 +33,7 @@ function renderStationPicker() {
                 class="station-chip ${isSelected ? "selected" : ""}"
                 data-pick-station="${station.id}"
                 aria-pressed="${isSelected}">
-                ${isSelected ? "✓ " : ""}${escapeHtml(station.name)}
+                <span>${isSelected ? "☑" : "☐"} ${escapeHtml(station.name)}</span><small>${app.cameras.filter(camera => camera.stationId === station.id).length} cameras</small>
             </button>
         `;
     }).join("") || '<div class="empty">No stations yet. Add one under Manage.</div>';
@@ -117,7 +117,7 @@ function renderCameraChecklist() {
     });
     const grid = getElement("cameraGrid");
     const signature = blocks.map((block) => block.station.id + ":" + block.items.map((item) => item.camera.id).join(",")).join("|");
-    const keepScroll = signature === checklistSignature ? grid.scrollLeft : 0;
+    const keepScroll = signature === checklistSignature ? grid.scrollTop : 0;
     checklistSignature = signature;
 
     const cameraHtml = ({ camera, kept }) => {
@@ -154,19 +154,19 @@ function renderCameraChecklist() {
     } else {
         grid.innerHTML = blocks.map(({ station, items }) => `
             <section class="camera-block">
-                ${showGroupTitles ? `<div class="camera-group-title">${escapeHtml(station.name)}<small>${items.length} cameras</small></div>` : ""}
+                <div class="camera-group-title">${escapeHtml(station.name)}<small>${items.length} cameras</small></div>
                 <div class="camera-columns" style="--rows:${Math.min(CAMERA_ROWS_PER_COLUMN, items.length)}">
                     ${items.map(cameraHtml).join("")}
                 </div>
             </section>
         `).join("");
     }
-    grid.scrollLeft = keepScroll;
+    grid.scrollTop = keepScroll;
 
     const pager = getElement("cameraPager");
     if (pager) {
         pager.innerHTML = visibleTotal
-            ? `<span>${visibleTotal} cameras <small>· swipe left / right or use the side arrows</small></span>`
+            ? `<span>${visibleTotal} cameras <small>· scroll vertically</small></span>`
             : "";
     }
     carousel.classList.toggle("has-cameras", visibleTotal > 0);
