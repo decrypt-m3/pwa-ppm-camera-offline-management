@@ -3,7 +3,22 @@ async function setupAppUpdates() {
     const bell = getElement('updateBell'), dialog = getElement('updateDialog');
     const status = getElement('updateStatus'), badge = getElement('updateBadge');
     const apply = getElement('applyUpdate'), check = getElement('checkUpdate');
-    let registration, applying = false, announced = null;
+    let registration, applying = false, announced = null, latestVersion = null, checking = false;
+    const strip=getElement('updateProgress'), bar=getElement('updateProgressBar'), progressText=getElement('updateProgressText'), action=getElement('updateProgressAction');
+    const offer=getElement('updateOffer');
+    function paintProgress(message, percent, ready=false) {
+        strip.hidden=false; progressText.textContent=message; action.hidden=!ready;
+        if (percent == null) bar.removeAttribute('value'); else bar.value=percent;
+    }
+    function showOffer() {
+        if (offer.open || (!registration.waiting && !registration.installing && (!latestVersion || latestVersion==='v32'))) return;
+        getElement('updateOfferText').textContent='A new version '+(latestVersion && latestVersion!=='v32'?latestVersion+' ':'')+'is available. Continue working while it downloads. Restart only after saving your work.';
+        if (!document.querySelector('dialog[open]')) offer.showModal();
+        else showToast('Update available. Open Notifications to install.');
+    }
+    getElement('updateLater').onclick=()=>offer.close();
+    getElement('updateAccept').onclick=()=>{offer.close(); if(registration.waiting) apply.click(); else {paintProgress('Preparing update…',null);checkNow(true);}};
+    action.onclick=()=>apply.click();
     const versionInfo = getElement("versionInfo");
     function refreshPermission() { return 'Notification' in window ? Notification.permission : 'unsupported'; }
     async function sendDeviceAlert() {
@@ -26,6 +41,7 @@ async function setupAppUpdates() {
     function available() {
         if (!registration.waiting || !navigator.serviceWorker.controller) return;
         badge.hidden = false; apply.hidden = false;
+        paintProgress("Update downloaded · ready to install",100,true);
         status.textContent = 'A new app update is ready. Save your cleaning work before installing.';
         if (announced !== registration.waiting) {
             announced = registration.waiting;
@@ -35,21 +51,41 @@ async function setupAppUpdates() {
     }
     registration = await navigator.serviceWorker.register('./service-worker.js', {updateViaCache:'none'});
     setupBackgroundPush(registration, dialog);
-    navigator.serviceWorker.addEventListener("message", e => { if(e.data === "PPM_CHECK_UPDATE") checkNow(true); });
-    function watch() { const worker = registration.installing; if (worker) worker.addEventListener('statechange', () => { if (worker.state === 'installed') available(); }); }
+    navigator.serviceWorker.addEventListener("message", e => {
+        if(e.data === "PPM_CHECK_UPDATE") { checkNow(true).then(showOffer); return; }
+        if(e.source !== registration.installing && e.source !== registration.waiting) return;
+        if(e.data?.type==='PPM_PROGRESS' && e.data.total>0 && !registration.waiting) {
+            const percent=Math.floor(100*e.data.done/e.data.total);
+            paintProgress('Downloading update · '+percent+'%',percent);
+        }
+        if(e.data?.type==='PPM_UPDATE_ERROR') paintProgress('Download interrupted. Retry when online.',null);
+    });
+    function watch() {
+        const worker=registration.installing;
+        if(!worker)return;
+        paintProgress('Preparing update…',null);
+        worker.addEventListener('statechange',()=>{
+            if(worker.state==='installed') available();
+            if(worker.state==='redundant' && !registration.waiting) paintProgress('Update interrupted. Check again when online.',null);
+            if(worker.state==='activated' && !applying) strip.hidden=true;
+        });
+        worker.postMessage('PPM_GET_PROGRESS');
+    }
     registration.addEventListener('updatefound', watch); watch(); available();
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (applying) location.reload(); });
     apply.onclick = async () => {
         if (!registration.waiting) return;
         if (!await appConfirm('Installing reloads the app. Unsaved checklist selections will be lost. Have you saved your work?', 'Install update?')) return;
-        applying = true; apply.disabled = true; registration.waiting.postMessage('SKIP_WAITING');
+        if (!registration.waiting) return;
+        applying = true; apply.disabled = true; paintProgress('Activating update…',null); registration.waiting.postMessage('SKIP_WAITING');
         setTimeout(()=>{if(applying){apply.disabled=false;status.textContent="If installation is still pending, close other app tabs and reopen.";}},15000);
     };
     async function checkNow(manual = false) {
         if (!navigator.onLine) { if (manual && !registration.waiting) status.textContent = 'Offline. Connect to the internet to check for updates.'; return; }
-        try { const response = await fetch("./version.json?t=" + Date.now(), {cache:"no-store"}); if(response.ok){const latest=await response.json();versionInfo.textContent="Installed: v28 · Published: "+latest.version;} } catch {}
+        if(checking) return; checking=true;
+        try { const response = await fetch("./version.json?t=" + Date.now(), {cache:"no-store"}); if(response.ok){const latest=await response.json();latestVersion=latest.version;versionInfo.textContent="Installed: v32 · Published: "+latest.version;} } catch {}
         try { await registration.update(); available(); if (manual && !registration.waiting) status.textContent = registration.installing ? 'Checking and preparing update…' : 'No waiting update. If published version differs, retry shortly.'; }
-        catch { if (manual && !registration.waiting) status.textContent = 'Could not check for updates. Try again later.'; }
+        catch { if (manual && !registration.waiting) status.textContent = 'Could not check for updates. Try again later.'; } finally { checking=false; }
     }
     getElement('repairCache').onclick = async () => {
         const repairStatus = getElement('repairStatus');
@@ -61,8 +97,8 @@ async function setupAppUpdates() {
             if(registration.waiting){applying=true;registration.waiting.postMessage('SKIP_WAITING');return;}
             if(registration.installing){repairStatus.textContent='Update preparing. Wait for Install update.';return;}
             // Refill the current cache before reloading; never delete IndexedDB.
-            const published=await response.json(); if(published.version !== 'v28'){repairStatus.textContent='New version published. Check for updates again shortly.';return;}
-            const cache=await caches.open('ppm-camera-v28');
+            const published=await response.json(); if(published.version !== 'v32'){repairStatus.textContent='New version published. Check for updates again shortly.';return;}
+            const cache=await caches.open('ppm-camera-v32');
             const keys=await cache.keys();
             if(!keys.length) throw Error('No cached resources');
             await cache.addAll(keys.map(r=>new Request(r,{cache:'reload'})));
@@ -73,5 +109,9 @@ async function setupAppUpdates() {
     window.addEventListener('online', () => checkNow());
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshPermission(); checkNow(); } });
     setInterval(() => checkNow(), 300000);
-    checkNow();
+    const launch=new URL(location.href);
+    if(launch.searchParams.has('update')) {
+        launch.searchParams.delete('update'); history.replaceState(history.state,'',launch.href);
+        checkNow(true).then(showOffer);
+    } else checkNow();
 }

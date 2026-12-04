@@ -37,9 +37,6 @@ function navigateTo(viewName) {
     document.querySelectorAll("[data-view]").forEach((button) => {
         button.classList.toggle("active", button.dataset.view === viewName);
     });
-    if (viewName !== "clean" && window.ppmcamera.editingSession) {
-        exitEditMode();
-    }
 
     if (viewName === "clean") {
         renderStationPicker();
@@ -49,6 +46,6 @@ function navigateTo(viewName) {
     if (viewName === "dashboard") renderDashboard();
     if (viewName === "analytics") renderAnalytics();
 
-    window.scrollTo(0, 0);
+    window.scrollTo({top: 0, left: 0, behavior: "instant"});
     updateScrollTopButton();
 }

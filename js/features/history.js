@@ -9,14 +9,12 @@ function describeSessionCameras(session) {
     const groups = getSessionGroups(session);
     const noNumber = getSessionUnnumbered(session);
 
-    const numberedHtml = groups.length === 1
-        ? escapeHtml(groups[0].cameraNames.join(", "))
-        : groups.map((group) =>
-            `<span class="history-group"><b>${escapeHtml(group.stationName)}:</b> ${escapeHtml(group.cameraNames.join(", "))}</span>`
+    const numberedHtml = groups.map((group) =>
+            `<div class="history-group"><div class="history-station-heading"><b>${escapeHtml(group.stationName)}</b><small>${group.cameraNames.length} cameras</small></div><div>${escapeHtml(group.cameraNames.join(", "))}</div></div>`
         ).join("");
 
     const noNumberHtml = noNumber.length
-        ? `<span class="history-group"><b>No number:</b> ${noNumber.map((row) => escapeHtml(`${row.location} ×${row.count}`)).join(", ")}</span>`
+        ? `<div class="history-group"><div class="history-station-heading"><b>No number</b></div><div>${noNumber.map((row) => escapeHtml(`${row.location} ×${row.count}`)).join(", ")}</div></div>`
         : "";
 
     return numberedHtml + noNumberHtml;
@@ -59,12 +57,12 @@ function renderHistory() {
             <div class="history-date-records">
                 ${sessions.map((session) => `
                     <div class="history-item">
-                        <div>
+                        <div class="history-details">
                             <b>${escapeHtml(session.stationName)}</b>
                             ${session.preparedBy ? `<small>Prepared by: ${escapeHtml(session.preparedBy)}</small>` : ""}
-                            <small>${describeSessionCameras(session)}</small>
+                            <div class="history-camera-list" tabindex="0" aria-label="Saved cameras">${describeSessionCameras(session)}</div>
                         </div>
-                        <div>
+                        <div class="history-actions">
                             <span class="tag">${countSessionCameras(session)} cameras</span>
                             <button class="smallbtn" data-copy-session="${session.id}" type="button">Copy</button>
                             <button class="smallbtn" data-edit-session="${session.id}" type="button">Edit</button>

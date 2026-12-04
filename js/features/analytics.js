@@ -16,7 +16,7 @@ function setupAnalytics() {
     for(const id of ['analyticsFrom','analyticsTo']) getElement(id).onchange=()=>{period.value='custom';renderAnalytics();};
     getElement('analyticsStation').onchange=renderAnalytics;
     getElement('analyticsExport').onclick=()=>{const d=analyticsData();const csv=v=>'"'+String(v).replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"';const rows=[['From','To','Station','Cleaning occurrences','Unique numbered cameras'],...d.rows.map(r=>[d.from,d.to,r.label,r.total,r.unique.size])];const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(csv).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='PPM-Analytics.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-    getElement('analyticsCopy').onclick=async()=>{const d=analyticsData();await copyText(['PPM CLEANING ANALYTICS',`${d.from} to ${d.to}`,...d.rows.map(r=>`${r.label}: ${r.total}`),`Total cleaning occurrences: ${d.total}`].join('\n'));showToast('Analytics copied.');};
+    getElement('analyticsCopy').onclick=async()=>{const d=analyticsData();await copyText(['PPM CLEANING ANALYTICS',`${d.from} to ${d.to}`,...d.rows.map(r=>`*${r.label}*: ${r.total}`),`Total cleaning occurrences: ${d.total}`].join('\n'));showToast('Analytics copied.');};
 }
 function analyticsData(){
     const app=window.ppmcamera, all=analyticsEntries(app.sessions), select=getElement('analyticsStation'), old=select.value;

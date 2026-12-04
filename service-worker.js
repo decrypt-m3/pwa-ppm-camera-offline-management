@@ -1,6 +1,6 @@
 /* Offline asset caching. */
 
-const CACHE_NAME = "ppm-camera-v28";
+const CACHE_NAME = "ppm-camera-v32";
 
 const APP_FILES = [
     "./",
@@ -41,10 +41,31 @@ const APP_FILES = [
     "./js/app.js"
 ];
 
-self.addEventListener("install", (event) => {
-    event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_FILES.map(url => new Request(url, {cache: "reload"}))))
-    );
+async function broadcast(data) {
+    const clients = await self.clients.matchAll({type:'window', includeUncontrolled:true});
+    for (const client of clients) client.postMessage(data);
+}
+let progress = {type:'PPM_PROGRESS', done:0, total:APP_FILES.length, version:'v32'};
+self.addEventListener("install", event => {
+    event.waitUntil((async () => {
+        const cache = await caches.open(CACHE_NAME);
+        try {
+            await broadcast(progress);
+            for (let i=0; i<APP_FILES.length; i+=4) {
+                await Promise.all(APP_FILES.slice(i,i+4).map(async url => {
+                    const request = new Request(new URL(url,self.registration.scope), {cache:'reload'});
+                    const response = await fetch(request);
+                    if (!response.ok) throw Error('Asset download failed: '+url);
+                    await cache.put(request,response);
+                    progress = {...progress,done:progress.done+1};
+                    await broadcast(progress);
+                }));
+            }
+        } catch (error) {
+            await broadcast({type:'PPM_UPDATE_ERROR',version:'v32'});
+            throw error;
+        }
+    })());
 });
 
 self.addEventListener("activate", (event) => {
@@ -69,9 +90,9 @@ self.addEventListener("fetch", (event) => {
     })());
 });
 
-self.addEventListener("message", event => { if (event.data === "SKIP_WAITING") self.skipWaiting(); });
+self.addEventListener("message", event => { if (event.data === "SKIP_WAITING") event.waitUntil(self.skipWaiting()); if(event.data === "PPM_GET_PROGRESS") event.source?.postMessage(progress); });
 
-self.addEventListener('notificationclick', event => {event.notification.close();event.waitUntil((async()=>{const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});const client=windows.find(c=>c.url.startsWith(self.registration.scope));if(client){await client.focus();client.postMessage("PPM_CHECK_UPDATE");return;}return self.clients.openWindow(self.registration.scope);})());});
+self.addEventListener('notificationclick', event => {event.notification.close();event.waitUntil((async()=>{const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});const client=windows.find(c=>c.url.startsWith(self.registration.scope));if(client){await client.focus();client.postMessage("PPM_CHECK_UPDATE");return;}return self.clients.openWindow(new URL("?update=1",self.registration.scope).href);})());});
 
 self.addEventListener('push', event => {
  let payload={};try{payload=event.data.json();}catch{}

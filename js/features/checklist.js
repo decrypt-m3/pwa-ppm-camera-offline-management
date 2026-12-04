@@ -199,6 +199,7 @@ function renderCameraChecklist() {
         };
     });
 
+    renderSelectedEditCameras();
     renderNoNumberList();
     renderEditBanner();
 }
@@ -346,5 +347,39 @@ function setupNoNumberCameras() {
         addNoNumberCameras(location, countInput.value);
         countInput.value = 1;
         customInput.value = "";
+    });
+}
+
+function renderSelectedEditCameras() {
+    const app = window.ppmcamera, section = getElement("editSelected"), list = getElement("editSelectedList");
+    section.classList.toggle("hidden", !app.editingSession);
+    if (!app.editingSession) { list.innerHTML = ""; return; }
+    const rows = [];
+    for (const camera of app.cameras) {
+        if (!app.selectedCameraIds.has(camera.id)) continue;
+        const station = app.stations.find(s => s.id === camera.stationId);
+        rows.push({name: camera.cameraNo || camera.name, station: station?.name || "", remove: () => app.selectedCameraIds.delete(camera.id)});
+    }
+    for (const entry of app.editingSession.keep) {
+        for (const name of entry.names) rows.push({name, station: entry.stationName, remove: () => {
+            entry.names = entry.names.filter(n => n !== name);
+            entry.removed = [...new Set([...(entry.removed || []), name])];
+        }});
+    }
+    const offsets = new Map([...list.querySelectorAll(".edit-station-scroll")].map(el => [el.dataset.station, el.scrollLeft]));
+    const verticalOffset = list.scrollTop;
+    const groups = new Map();
+    rows.forEach((row, index) => {
+        if (!groups.has(row.station)) groups.set(row.station, []);
+        groups.get(row.station).push({...row, index});
+    });
+    getElement("editSelectedCount").textContent = `(${rows.length})`;
+    list.innerHTML = [...groups].map(([station, cameras]) => `<section class="edit-station-row"><div class="edit-station-heading"><strong>${escapeHtml(station)}</strong><small>${cameras.length} selected</small></div><div class="edit-station-scroll" data-station="${escapeHtml(station)}" tabindex="0" aria-label="Selected cameras in ${escapeHtml(station)}">${cameras.map(r => `<button type="button" class="edit-camera-chip" data-remove-selected="${r.index}" aria-label="Remove ${escapeHtml(r.station + ' ' + r.name)}"><strong>${escapeHtml(r.name)}</strong><span aria-hidden="true">×</span></button>`).join("")}</div></section>`).join("") || '<span class="muted">No numbered cameras selected.</span>';
+    list.querySelectorAll(".edit-station-scroll").forEach(el => { el.scrollLeft = offsets.get(el.dataset.station) || 0; });
+    list.scrollTop = verticalOffset;
+    list.querySelectorAll("[data-remove-selected]").forEach(button => button.onclick = () => {
+        rows[Number(button.dataset.removeSelected)].remove();
+        renderCameraChecklist();
+        refreshOpenReportPreview();
     });
 }

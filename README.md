@@ -89,3 +89,23 @@ Simplified notification dialog and Overview opt-in banner. Permission requests r
 
 ## v28
 Compact notifications dialog; banner opens notification settings dialog and attempts registration; bounded push requests; remember confirmed subscription endpoint; remove test notification control; move cache repair to Manage > App maintenance.
+
+## v29
+- Compact history cards with independently scrollable camera lists and separate action rows.
+- Edit-only horizontal selected-camera strip with quick removal, synchronized with the general checklist.
+- WhatsApp station/location names use asterisk bold formatting, including analytics summaries.
+- Analytics precedes Manage in desktop and mobile navigation; uppercase page titles on a complementary navy background.
+- Cache version updated; existing push and database modules unchanged.
+
+## v30
+- Full-width page title bands.
+- Separate station blocks and counts in scrollable history cards.
+- Independent horizontal selected-camera rows per station when editing.
+
+### v31
+- Flush mobile page titles; darker blue-gray canvas and elevated cards.
+- Swipe navigation no longer requires saving selections; normal navigation preserves in-memory checklist and history edits. Explicit cancel or starting another report can replace the draft.
+- Direction-aware gestures preserve native horizontal station scrolling and admin access checks.
+
+### v32
+Non-blocking file-count update progress and notification-launch update prompt. Activation remains explicit to protect unsaved work.

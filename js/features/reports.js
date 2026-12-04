@@ -125,7 +125,7 @@ function formatCleaningReport(session) {
         return [
             "DEWA CAMERA CLEANING",
             "",
-            `Station: ${session.stationName}`,
+            `Station: *${session.stationName}*`,
             `Date: ${session.date}`,
             ...(session.preparedBy ? [`Name: ${session.preparedBy}`] : []),
             "",
@@ -146,7 +146,7 @@ function formatCleaningReport(session) {
 
     groups.forEach((group, index) => {
         lines.push(
-            `Station: ${group.stationName}`,
+            `Station: *${group.stationName}*`,
             "Cleaned Cameras:",
             ...group.cameraNames,
             ...(perGroup[index] ? [noNumberLine(perGroup[index])] : []),
@@ -158,7 +158,7 @@ function formatCleaningReport(session) {
     if (separate.length) {
         lines.push(
             "Cameras without number:",
-            ...separate.map((row) => `${row.location}: ${row.count} Camera${row.count === 1 ? "" : "s"}`),
+            ...separate.map((row) => `*${row.location}*: ${row.count} Camera${row.count === 1 ? "" : "s"}`),
             ...(separate.length > 1 ? [`Subtotal: ${separateTotal} Cameras`] : []),
             ""
         );
