@@ -5,22 +5,62 @@ async function setupAppUpdates() {
     const apply = getElement('applyUpdate'), check = getElement('checkUpdate');
     let registration, applying = false, announced = null;
     const versionInfo = getElement("versionInfo");
-    bell.onclick = () => dialog.showModal();
+    const permissionLabel = getElement('alertPermission'), alertResult = getElement('alertResult');
+    function refreshPermission() {
+        const permission = 'Notification' in window ? Notification.permission : 'unsupported';
+        permissionLabel.textContent = 'Device notifications: ' + ({granted:'Allowed',denied:'Blocked — enable in browser/device settings',default:'Not yet allowed',unsupported:'Not supported in this browser mode'}[permission] || permission);
+        return permission;
+    }
+    async function sendDeviceAlert(test = false) {
+        if (refreshPermission() !== 'granted') return false;
+        try {
+            if (!registration || !registration.active) throw Error('Service worker not active. Reopen the app and retry.');
+            await registration.showNotification(test ? 'PPM notification test' : 'PPM Camera Management update', {
+                body: test ? 'Device notifications are working for PPM Camera Management.' : 'A new app version is ready. Open the app to install it.',
+                tag: test ? 'ppm-test' : 'ppm-update', icon: new URL('./assets/icons/icon-192.png', registration.scope).href,
+                data: {url: registration.scope}
+            });
+            alertResult.textContent = test ? 'Test submitted. Check your device notification panel.' : 'Update alert submitted to your device.';
+            return true;
+        } catch (error) {
+            alertResult.textContent = 'Device notification failed: ' + (error.message || String(error));
+            return false;
+        }
+    }
+    let notifiedWorker = null, notifying = false;
+    async function notifyWaiting() {
+        const worker = registration && registration.waiting;
+        if (!worker || notifiedWorker === worker || notifying || refreshPermission() !== 'granted') return;
+        notifying = true;
+        try { if (await sendDeviceAlert()) notifiedWorker = worker; } finally { notifying = false; }
+    }
+    bell.onclick = () => { refreshPermission(); dialog.showModal(); };
     getElement('closeUpdates').onclick = () => dialog.close();
     getElement('enableAlerts').onclick = async () => {
-        if (!('Notification' in window)) { status.textContent = 'Device alerts are not supported here. In-app notifications remain available.'; return; }
-        try { const permission = await Notification.requestPermission(); showToast(permission === 'granted' ? 'Device alerts enabled.' : 'Device alerts not enabled.'); } catch { showToast('Device alerts unavailable.'); }
+        if (!('Notification' in window)) { refreshPermission(); return; }
+        try {
+            const permission = await Notification.requestPermission();
+            refreshPermission();
+            if (permission === 'granted') {
+                if (registration && registration.waiting) await notifyWaiting();
+                else await sendDeviceAlert(true);
+            } else alertResult.textContent = 'Permission not granted. Check browser and operating system settings.';
+        } catch (error) { alertResult.textContent = 'Permission request failed: ' + error.message; }
     };
+    getElement('testAlerts').onclick = async () => {
+        if (refreshPermission() !== 'granted') { alertResult.textContent = 'Enable device alerts first.'; return; }
+        await sendDeviceAlert(true);
+    };
+    refreshPermission();
     function available() {
         if (!registration.waiting || !navigator.serviceWorker.controller) return;
         badge.hidden = false; apply.hidden = false;
         status.textContent = 'A new app update is ready. Save your cleaning work before installing.';
-        if (announced === registration.waiting) return;
-        announced = registration.waiting;
-        showToast('App update available. Open Notifications.');
-        if ('Notification' in window && Notification.permission === 'granted') {
-            registration.showNotification('PPM Camera Management', {body:'An app update is ready. Open the app to install it.',tag:'ppm-update',icon:'./assets/icons/icon-192.png'}).catch(console.warn);
+        if (announced !== registration.waiting) {
+            announced = registration.waiting;
+            showToast('App update available. Open Notifications.');
         }
+        notifyWaiting();
     }
     registration = await navigator.serviceWorker.register('./service-worker.js', {updateViaCache:'none'});
     function watch() { const worker = registration.installing; if (worker) worker.addEventListener('statechange', () => { if (worker.state === 'installed') available(); }); }
@@ -34,7 +74,7 @@ async function setupAppUpdates() {
     };
     async function checkNow(manual = false) {
         if (!navigator.onLine) { if (manual && !registration.waiting) status.textContent = 'Offline. Connect to the internet to check for updates.'; return; }
-        try { const response = await fetch("./version.json?t=" + Date.now(), {cache:"no-store"}); if(response.ok){const latest=await response.json();versionInfo.textContent="Installed: v23 · Published: "+latest.version;} } catch {}
+        try { const response = await fetch("./version.json?t=" + Date.now(), {cache:"no-store"}); if(response.ok){const latest=await response.json();versionInfo.textContent="Installed: v24 · Published: "+latest.version;} } catch {}
         try { await registration.update(); available(); if (manual && !registration.waiting) status.textContent = registration.installing ? 'Checking and preparing update…' : 'No waiting update. If published version differs, retry shortly.'; }
         catch { if (manual && !registration.waiting) status.textContent = 'Could not check for updates. Try again later.'; }
     }
@@ -47,8 +87,8 @@ async function setupAppUpdates() {
             if(registration.waiting){applying=true;registration.waiting.postMessage('SKIP_WAITING');return;}
             if(registration.installing){status.textContent='Update preparing. Wait for Install update.';return;}
             // Refill the current cache before reloading; never delete IndexedDB.
-            const published=await response.json(); if(published.version !== 'v23'){status.textContent='New version published. Check for updates again shortly.';return;}
-            const cache=await caches.open('ppm-camera-v23');
+            const published=await response.json(); if(published.version !== 'v24'){status.textContent='New version published. Check for updates again shortly.';return;}
+            const cache=await caches.open('ppm-camera-v24');
             const keys=await cache.keys();
             if(!keys.length) throw Error('No cached resources');
             await cache.addAll(keys.map(r=>new Request(r,{cache:'reload'})));
@@ -57,7 +97,7 @@ async function setupAppUpdates() {
     };
     check.onclick = () => checkNow(true);
     window.addEventListener('online', () => checkNow());
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNow(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshPermission(); checkNow(); } });
     setInterval(() => checkNow(), 300000);
     checkNow();
 }

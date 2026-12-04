@@ -65,3 +65,8 @@ Analytics uses saved local reports, with calendar periods (Monday-start week), c
 
 ## v23
 CRM-inspired horizontal dashboard, weekly activity, monthly station coverage and compact recent reports.
+
+## v24
+- Start cleaning moved directly below overview; full-width Material-colored dashboard headers.
+- Notification permission status, test notification, visible errors, and retry of waiting-update alert after permission is granted.
+- Device alerts are local service-worker notifications while the app checks for updates. No closed-app Web Push backend is included. iOS support depends on installed Home Screen app and OS/browser support.
