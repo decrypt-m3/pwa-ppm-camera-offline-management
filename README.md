@@ -109,3 +109,6 @@ Compact notifications dialog; banner opens notification settings dialog and atte
 
 ### v32
 Non-blocking file-count update progress and notification-launch update prompt. Activation remains explicit to protect unsaved work.
+
+## v33
+- Compact notification center with bell progress ring, inline progress and outside-tap dismissal.

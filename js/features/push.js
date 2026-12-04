@@ -8,9 +8,9 @@ function setupBackgroundPush(registration, dialog) {
  let optedOut=localStorage.getItem(preference)==='1', busy=false, registered=false;
  const confirmedKey='ppm-push-confirmed-endpoint';
  function paint(message, active=false) {
-   status.textContent=message; banner.hidden=active||!supported||optedOut;
+   status.textContent=active?'Enabled':!supported?'Unavailable':Notification.permission==='denied'?'Blocked in settings':optedOut?'Disabled':message.startsWith('Connect')?'Internet required':message.startsWith('Notifications not ready')?'Retry needed':'Off'; status.title=message; banner.hidden=active||!supported||optedOut;
    bannerText.textContent=message; enable.hidden=active||!supported; disable.hidden=!active; enable.disabled=disable.disabled=busy; bannerButton.disabled=false;
-   enable.textContent=bannerButton.textContent= supported&&Notification.permission==='denied'?'Notification settings help':'Enable notifications';
+   enable.textContent=supported&&Notification.permission==='denied'?'Help':'Enable'; bannerButton.textContent=supported&&Notification.permission==='denied'?'Notification settings help':'Enable notifications';
  }
  async function request(path,options){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);try{const r=await fetch(PPM_PUSH_URL+path,{...options,signal:controller.signal});if(!r.ok)throw Error('Push service returned '+r.status);return await r.json();}finally{clearTimeout(timer);}}
  async function send(sub,method){return request('/subscribe',{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(sub)});}

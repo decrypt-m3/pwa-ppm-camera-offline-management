@@ -35,10 +35,10 @@
         </div>
         <span class="offline"><i></i> Offline ready</span>
     </header>
-    <div class="update-tools"><button id="updateBell" type="button" aria-label="Notifications">🔔 <span id="updateBadge" hidden>1</span></button></div>
-    <dialog id="updateDialog"><header class="notification-head"><h2>Notifications</h2><button id="closeUpdates" class="soft" aria-label="Close notifications">×</button></header><p id="pushStatus" role="status">Checking notifications…</p><button id="enablePush" class="primary" hidden>Enable notifications</button><button id="disablePush" class="soft" hidden>Disable notifications</button><div class="update-section"><p id="versionInfo">Installed: v32</p><p id="updateStatus" role="status">No updates available.</p><button id="applyUpdate" class="primary" hidden>Install update</button><button id="checkUpdate" class="soft">Check for updates</button></div></dialog>
+    <div class="update-tools"><button id="updateBell" type="button" aria-label="Notifications"><span class="bell-glyph" aria-hidden="true">🔔</span><span id="bellProgress" hidden aria-hidden="true"></span><span id="updateBadge" hidden>1</span></button></div>
+    <dialog id="updateDialog"><header class="notification-head"><h2>Notifications</h2><button id="closeUpdates" class="soft" aria-label="Close notifications">×</button></header><div class="push-row"><div><strong>Update alerts</strong><p id="pushStatus" role="status">Checking notifications…</p></div><button id="enablePush" class="primary" hidden>Enable</button><button id="disablePush" class="soft" hidden>Disable</button></div><div class="update-section"><strong>App update</strong><p id="versionInfo">Installed: v33</p><p id="updateStatus" role="status">No updates available.</p><section id="updateProgress" hidden aria-label="App update progress"><div><span id="updateProgressText" role="status">Preparing update…</span></div><progress id="updateProgressBar" max="100"></progress></section><button id="applyUpdate" class="primary" hidden>Install update</button><button id="checkUpdate" class="soft">Check for updates</button></div></dialog>
 
-    <section id="updateProgress" hidden aria-label="App update progress"><div><span id="updateProgressText" role="status">Preparing update…</span><button id="updateProgressAction" class="soft" hidden>Install update</button></div><progress id="updateProgressBar" max="100"></progress></section>
+
     <dialog id="updateOffer"><h2>Update available</h2><p id="updateOfferText"></p><div class="offer-actions"><button id="updateLater" class="soft">Later</button><button id="updateAccept" class="primary">Install update</button></div></dialog>
     <div class="layout">
         <aside class="sidebar">
