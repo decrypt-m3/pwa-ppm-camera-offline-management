@@ -36,7 +36,7 @@
         <span class="offline"><i></i> Offline ready</span>
     </header>
     <div class="update-tools"><button id="updateBell" type="button" aria-label="Notifications">🔔 <span id="updateBadge" hidden>1</span></button></div>
-    <dialog id="updateDialog"><h2>Notifications</h2><p id="versionInfo">Installed: v26</p><p id="updateStatus" role="status">No updates available.</p><button id="applyUpdate" class="primary" hidden>Install update</button> <button id="checkUpdate" class="soft">Check for updates</button> <p id="alertPermission" role="status">Checking device notification permission…</p><button id="enableAlerts" class="soft">Enable device alerts</button> <button id="testAlerts" class="soft">Send test notification</button><p id="alertResult" role="status"></p><p class="muted">Device alerts require permission. Background alerts require administrator setup.</p> <p id="pushStatus" role="status"></p><button id="enablePush" class="soft">Enable background alerts</button> <button id="disablePush" class="soft">Disable background alerts</button> <button id="repairCache" class="soft">Repair app cache</button> <button id="closeUpdates" class="soft">Close</button></dialog>
+    <dialog id="updateDialog"><h2>Notifications</h2><p id="pushStatus" role="status">Checking notifications…</p><button id="enablePush" class="primary" hidden>Enable notifications</button><button id="disablePush" class="soft" hidden>Disable notifications</button><p id="versionInfo">Installed: v27</p><p id="updateStatus" role="status">No updates available.</p><button id="applyUpdate" class="primary" hidden>Install update</button><button id="checkUpdate" class="soft">Check for updates</button><details><summary>Troubleshooting</summary><button id="testAlerts" class="soft">Send test notification</button><p id="alertResult" role="status"></p><button id="repairCache" class="soft">Repair app cache</button></details><button id="closeUpdates" class="soft">Close</button></dialog>
 
     <div class="layout">
         <aside class="sidebar">
@@ -60,6 +60,7 @@
 
                 </div>
 
+                <section id="notificationBanner" class="notification-banner" hidden><div><strong>🔔 Enable app notifications</strong><p id="notificationBannerText">Receive update alerts even when the app is closed.</p></div><button id="bannerEnable" class="primary">Enable notifications</button></section>
                 <section class="stats-panel" aria-label="Cleaning statistics">
                     <div class="stats-heading">Maintenance overview · this device</div>
                     <div class="stats">

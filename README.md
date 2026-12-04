@@ -83,3 +83,6 @@ Swipe horizontally on noninteractive content on mobile. The existing tab order a
 
 ## v26
 Configured public Worker URL in push.js and extended Material section styling to Clean, History, Analytics, Manage and Notifications. GitHub Actions variables and secrets must still be configured before sending push. Install v26 and enable background alerts before deploying v27 for a closed-app test. No device or live backend test performed.
+
+## v27
+Simplified notification dialog and Overview opt-in banner. Permission requests require a user tap; existing granted subscriptions are registered automatically on launch, reconnect and return to the app. Explicit opt-out persists locally. Blocked permissions require manual browser/device settings changes; PWAs cannot reliably launch native notification settings. Existing Worker and GitHub Actions configuration unchanged.

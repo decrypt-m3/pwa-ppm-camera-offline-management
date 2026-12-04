@@ -5,12 +5,8 @@ async function setupAppUpdates() {
     const apply = getElement('applyUpdate'), check = getElement('checkUpdate');
     let registration, applying = false, announced = null;
     const versionInfo = getElement("versionInfo");
-    const permissionLabel = getElement('alertPermission'), alertResult = getElement('alertResult');
-    function refreshPermission() {
-        const permission = 'Notification' in window ? Notification.permission : 'unsupported';
-        permissionLabel.textContent = 'Device notifications: ' + ({granted:'Allowed',denied:'Blocked — enable in browser/device settings',default:'Not yet allowed',unsupported:'Not supported in this browser mode'}[permission] || permission);
-        return permission;
-    }
+    const alertResult = getElement('alertResult');
+    function refreshPermission() { return 'Notification' in window ? Notification.permission : 'unsupported'; }
     async function sendDeviceAlert(test = false) {
         if (refreshPermission() !== 'granted') return false;
         try {
@@ -36,17 +32,6 @@ async function setupAppUpdates() {
     }
     bell.onclick = () => { refreshPermission(); dialog.showModal(); };
     getElement('closeUpdates').onclick = () => dialog.close();
-    getElement('enableAlerts').onclick = async () => {
-        if (!('Notification' in window)) { refreshPermission(); return; }
-        try {
-            const permission = await Notification.requestPermission();
-            refreshPermission();
-            if (permission === 'granted') {
-                if (registration && registration.waiting) await notifyWaiting();
-                else await sendDeviceAlert(true);
-            } else alertResult.textContent = 'Permission not granted. Check browser and operating system settings.';
-        } catch (error) { alertResult.textContent = 'Permission request failed: ' + error.message; }
-    };
     getElement('testAlerts').onclick = async () => {
         if (refreshPermission() !== 'granted') { alertResult.textContent = 'Enable device alerts first.'; return; }
         await sendDeviceAlert(true);
@@ -76,7 +61,7 @@ async function setupAppUpdates() {
     };
     async function checkNow(manual = false) {
         if (!navigator.onLine) { if (manual && !registration.waiting) status.textContent = 'Offline. Connect to the internet to check for updates.'; return; }
-        try { const response = await fetch("./version.json?t=" + Date.now(), {cache:"no-store"}); if(response.ok){const latest=await response.json();versionInfo.textContent="Installed: v26 · Published: "+latest.version;} } catch {}
+        try { const response = await fetch("./version.json?t=" + Date.now(), {cache:"no-store"}); if(response.ok){const latest=await response.json();versionInfo.textContent="Installed: v27 · Published: "+latest.version;} } catch {}
         try { await registration.update(); available(); if (manual && !registration.waiting) status.textContent = registration.installing ? 'Checking and preparing update…' : 'No waiting update. If published version differs, retry shortly.'; }
         catch { if (manual && !registration.waiting) status.textContent = 'Could not check for updates. Try again later.'; }
     }
@@ -89,8 +74,8 @@ async function setupAppUpdates() {
             if(registration.waiting){applying=true;registration.waiting.postMessage('SKIP_WAITING');return;}
             if(registration.installing){status.textContent='Update preparing. Wait for Install update.';return;}
             // Refill the current cache before reloading; never delete IndexedDB.
-            const published=await response.json(); if(published.version !== 'v26'){status.textContent='New version published. Check for updates again shortly.';return;}
-            const cache=await caches.open('ppm-camera-v26');
+            const published=await response.json(); if(published.version !== 'v27'){status.textContent='New version published. Check for updates again shortly.';return;}
+            const cache=await caches.open('ppm-camera-v27');
             const keys=await cache.keys();
             if(!keys.length) throw Error('No cached resources');
             await cache.addAll(keys.map(r=>new Request(r,{cache:'reload'})));
