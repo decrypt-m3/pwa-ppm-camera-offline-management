@@ -36,15 +36,15 @@
         <span class="offline"><i></i> Offline ready</span>
     </header>
     <div class="update-tools"><button id="updateBell" type="button" aria-label="Notifications">🔔 <span id="updateBadge" hidden>1</span></button></div>
-    <dialog id="updateDialog"><h2>Notifications</h2><p id="updateStatus" role="status">No updates available.</p><button id="applyUpdate" class="primary" hidden>Install update</button> <button id="checkUpdate" class="soft">Check for updates</button> <button id="enableAlerts" class="soft">Enable device alerts</button> <button id="closeUpdates" class="soft">Close</button></dialog>
+    <dialog id="updateDialog"><h2>Notifications</h2><p id="versionInfo">Installed: v20</p><p id="updateStatus" role="status">No updates available.</p><button id="applyUpdate" class="primary" hidden>Install update</button> <button id="checkUpdate" class="soft">Check for updates</button> <button id="enableAlerts" class="soft">Enable device alerts</button> <button id="repairCache" class="soft">Repair app cache</button> <button id="closeUpdates" class="soft">Close</button></dialog>
 
     <div class="layout">
         <aside class="sidebar">
             <button class="nav active" data-view="dashboard">▦ <span>Dashboard</span></button>
             <button class="nav" data-view="clean">☑ <span>Cleaning checklist</span></button>
             <button class="nav" data-view="history">◷ <span>Cleaning history</span></button>
-            <button class="nav" data-view="manage">⚙ <span>Manage stations &amp; cameras</span></button>
-            <button class="nav" data-view="backup">⇧ <span>Backup &amp; restore</span></button>
+            <button class="nav" data-view="manage">⚙ <span>Manage</span></button>
+            <button class="nav" data-view="analytics">▥ <span>Analytics</span></button>
             <div class="side-note">Your records stay on this device. No account or internet database.<div class="app-signature">Prepared by Mark Darren</div></div>
         </aside>
 
@@ -256,7 +256,7 @@
                 <div class="pagehead">
                     <div>
                         <p class="eyebrow">INVENTORY</p>
-                        <h1>Manage stations &amp; cameras</h1>
+                        <h1>Manage</h1>
                         <p class="muted">Imported camera list from JAPS IP List. You can still add or remove cameras here.</p>
                     
                         <button
@@ -283,58 +283,33 @@
                     </div>
                     <div id="manageStations" class="manage-station-grid"></div>
                 </div>
-            </section>
-
-            
-            <section id="backup" class="view">
-                <div class="pagehead">
-                    <div>
-                        <p class="eyebrow">DATA CONTROL</p>
-                        <h1>Backup &amp; restore</h1>
-                        <p class="muted">Keep a separate backup of this device's local records.</p>
-                    
-                        <button
-                            class="soft dashboard-back"
-                            type="button"
-                            data-go="dashboard"
-                        >
-                            ← Back to Dashboard
-                        </button>
-                    </div>
-                </div>
-                <div class="panel">
+ <h2>Data management</h2><p class="muted">Back up before restoring or resetting records.</p><div class="data-columns"><div class="data-column"><h3>Backup</h3><div class="panel">
                     <h2>Export backup</h2>
                     <p class="muted">Downloads stations, cameras and cleaning history as a JSON file.</p>
                     <button class="primary" id="exportBackup">Download backup</button>
-                </div>
-                <div class="panel">
+                </div><div class="panel">
+                    <h2>Backup cleaning history only</h2>
+                    <p class="muted">Downloads only your saved cleaning history sessions as a JSON file.</p>
+                    <button class="primary" id="exportHistoryBackup">Download cleaning history backup</button>
+                </div></div><div class="data-column"><h3>Restore</h3><div class="panel">
                     <h2>Restore backup</h2>
                     <p class="muted">Restoring replaces the current local data. Export a backup first if you need to keep it.</p>
                     <input type="file" id="importFile" accept=".json,application/json">
                     <button class="danger" id="importBackup">Restore selected backup</button>
-                </div>
-                <div class="panel">
-                    <h2>Backup cleaning history only</h2>
-                    <p class="muted">Downloads only your saved cleaning history sessions as a JSON file.</p>
-                    <button class="primary" id="exportHistoryBackup">Download cleaning history backup</button>
-                </div>
-                <div class="panel">
+                </div><div class="panel">
                     <h2>Restore cleaning history only</h2>
                     <p class="muted">Restoring a full history backup replaces only your saved cleaning history. A single-report backup (made when deleting one record) is simply added back without touching the rest. Stations and cameras remain unchanged.</p>
                     <input type="file" id="importHistoryFile" accept=".json,application/json">
                     <button class="danger" id="importHistoryBackup">Restore cleaning history backup</button>
-                </div>
-                <div class="panel">
+                </div></div><div class="data-column"><h3>Reset</h3><div class="panel">
                     <h2>Reset cleaning history only</h2>
                     <p class="muted">Deletes all saved cleaning history sessions on this device. Stations and cameras remain unchanged.</p>
                     <button class="danger" id="resetHistoryData">Reset cleaning history</button>
-                </div>
-                <div class="panel">
+                </div><div class="panel">
                     <h2>Reset sample data</h2>
                     <p class="muted">This removes all saved local records including cameras and stations.</p>
                     <button class="danger" id="resetData">Reset application data</button>
-                </div>
-            </section>
+                </div></div></div></section><section id="analytics" class="view"><div class="pagehead"><div><p class="eyebrow">REPORTING</p><h1>Cleaning analytics</h1><p class="muted">Saved records on this device only.</p></div></div><div class="panel analytics-filters"><label>Period<select id="analyticsPeriod"><option value="day">Today</option><option value="week">This week</option><option value="month" selected>This month</option><option value="year">This year</option><option value="custom">Custom range</option></select></label><label>From<input type="date" id="analyticsFrom"></label><label>To<input type="date" id="analyticsTo"></label><label>Station / location<select id="analyticsStation"></select></label></div><div id="analyticsStats" class="analytics-stats"></div><div class="panel"><h2>Cleaning by station</h2><div id="analyticsRows"></div></div><div class="panel"><h2>Activity trend</h2><div id="analyticsTrend"></div></div><div class="panel"><h2>Numbered camera coverage</h2><p class="muted">Based on current inventory and selected dates. Unnumbered cameras are excluded from coverage.</p><div id="analyticsCoverage"></div></div><div class="panel"><h2>Report tools</h2><button class="primary" id="analyticsExport">Export CSV (Excel)</button> <button class="soft" id="analyticsCopy">Copy WhatsApp summary</button></div></section>
 
             <footer class="mobile-footer">
                 Your records stay on this device. No account or internet database.
@@ -348,7 +323,7 @@
         <button  data-view="clean">☑<small>Clean</small></button>
         <button  data-view="history">◷<small>History</small></button>
         <button  data-view="manage">⚙<small>Manage</small></button>
-        <button  data-view="backup">⇧<small>Backup</small></button>
+        <button  data-view="analytics">▥<small>Analytics</small></button>
     </nav>
 
     
@@ -406,6 +381,7 @@
     <script src="js/features/backup.js"></script>
     <script src="js/features/scroll.js"></script>
     <script src="js/features/updates.js"></script>
+    <script src="js/features/analytics.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>

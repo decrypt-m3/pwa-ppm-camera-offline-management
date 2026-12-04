@@ -46,6 +46,7 @@ function navigateTo(viewName) {
         renderCameraChecklist();
     }
     if (viewName === "history") renderHistory();
+    if (viewName === "analytics") renderAnalytics();
 
     window.scrollTo(0, 0);
     updateScrollTopButton();

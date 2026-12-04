@@ -60,3 +60,5 @@ When you open the app, the **Dashboard** displays:
 - **Device-Based Storage:** All stations, cameras, and cleaning logs are saved locally on your browser/device for speed and offline reliability.
 - **Regular Backups:** Because data is stored on the device rather than a central cloud server, clearing your browser's site data will erase saved records. Export a **history backup** regularly and keep a **full backup** whenever you update station or camera inventories.
 ```[cite: 209]
+## v20
+Analytics uses saved local reports, with calendar periods (Monday-start week), custom range, station/location filter, CSV and WhatsApp summary. Coverage uses current numbered inventory; historical renames and duplicate names can affect coverage. Unnumbered entries count as occurrences only. Manage includes backup, restore and reset columns. Update checks use version.json and service-worker.js; increment both and the installed version label/repair cache name for subsequent releases. Cache repair does not clear IndexedDB. Back up before deployment. Device alerts require supported browser permission; no closed-app push service.

@@ -217,6 +217,7 @@ async function startApplication() {
         connectReportButtons();
         connectManagementButtons();
         connectBackupButtons();
+        setupAnalytics();
         setupScrollControls();
 
         await window.ppmcamera.refreshData();

@@ -20,5 +20,6 @@ window.ppmcamera = {
         renderStationPicker();
         renderStationManager();
         renderHistory();
+        renderAnalytics();
     }
 };
