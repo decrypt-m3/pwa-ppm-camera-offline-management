@@ -53,3 +53,4 @@ body { background:var(--background); }
 #dashboard .dash-start #stationTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));max-height:260px;overflow:auto;gap:8px}
 #updateDialog #alertPermission{font-weight:600;margin-top:12px}#updateDialog #alertResult{overflow-wrap:anywhere}
 @media(max-width:600px){#dashboard .stats-panel,#dashboard .dash-start,#dashboard .dash-grid .panel{--section-pad:14px}#dashboard .dash-start #stationTiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:800px){main{touch-action:pan-y pinch-zoom;}}

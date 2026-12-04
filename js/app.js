@@ -211,6 +211,7 @@ async function startApplication() {
         window.setInterval(updateChecklistClock, 30000);
 
         connectNavigation();
+        setupSwipeNavigation();
         setupBackButton();
 
         connectChecklistButtons();

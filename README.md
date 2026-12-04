@@ -70,3 +70,13 @@ CRM-inspired horizontal dashboard, weekly activity, monthly station coverage and
 - Start cleaning moved directly below overview; full-width Material-colored dashboard headers.
 - Notification permission status, test notification, visible errors, and retry of waiting-update alert after permission is granted.
 - Device alerts are local service-worker notifications while the app checks for updates. No closed-app Web Push backend is included. iOS support depends on installed Home Screen app and OS/browser support.
+
+## v25: swipe navigation and optional background Web Push
+Swipe horizontally on noninteractive content on mobile. The existing tab order and Manage PIN are preserved; swipes away from an active cleaning selection are blocked. Tap navigation remains available.
+
+### Background push setup (required before it works)
+1. Create a Cloudflare Worker using `push-backend/worker.mjs`. Create a KV namespace and bind it as `SUBSCRIPTIONS`.
+2. Generate VAPID keys locally using `npx web-push generate-vapid-keys`. Keep the private key secret. Generate a strong random admin token (e.g. `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`). Set Worker secret `ADMIN_TOKEN` and variable `VAPID_PUBLIC_KEY`. Deploy the Worker. Its allowed origin is the existing GitHub Pages origin; change it if hosting elsewhere.
+3. Set `PPM_PUSH_URL` in `js/features/push.js` to the Worker HTTPS URL. In GitHub repository Settings > Secrets and variables > Actions, add variables `PUSH_URL`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT` (a valid mailto: contact address), and secrets `PUSH_ADMIN_TOKEN` (same as Worker ADMIN_TOKEN), `VAPID_PRIVATE_KEY`. Never commit private keys or tokens.
+4. Deploy v25. Open it once on each device, grant notification permission and choose Enable background alerts in the bell. Deploy a later version to test while the app is closed. The existing Pages Actions workflow sends push after successful deployment. Delivery depends on OS/browser/network; iOS requires installed Home Screen app on iOS 16.4+.
+5. Only push subscription endpoints and encryption keys are stored online. Cleaning data stays local. Public subscription endpoint is intended for a small pilot; add rate limiting/abuse protection before wider use. Keep VAPID keys stable. Disable background alerts to unsubscribe. No live backend or device testing was performed in this package.

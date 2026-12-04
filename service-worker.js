@@ -1,6 +1,6 @@
 /* Offline asset caching. */
 
-const CACHE_NAME = "ppm-camera-v24";
+const CACHE_NAME = "ppm-camera-v25";
 
 const APP_FILES = [
     "./",
@@ -36,6 +36,8 @@ const APP_FILES = [
     "./js/features/analytics.js",
     "./assets/icons/icon-192.png",
     "./assets/icons/icon-512.png",
+    "./js/features/push.js",
+    "./js/features/swipe.js",
     "./js/app.js"
 ];
 
@@ -69,4 +71,10 @@ self.addEventListener("fetch", (event) => {
 
 self.addEventListener("message", event => { if (event.data === "SKIP_WAITING") self.skipWaiting(); });
 
-self.addEventListener('notificationclick', event => {event.notification.close();event.waitUntil((async()=>{const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});const client=windows.find(c=>c.url.startsWith(self.registration.scope));if(client)return client.focus();return self.clients.openWindow(self.registration.scope);})());});
+self.addEventListener('notificationclick', event => {event.notification.close();event.waitUntil((async()=>{const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});const client=windows.find(c=>c.url.startsWith(self.registration.scope));if(client){await client.focus();client.postMessage("PPM_CHECK_UPDATE");return;}return self.clients.openWindow(self.registration.scope);})());});
+
+self.addEventListener('push', event => {
+ let payload={};try{payload=event.data.json();}catch{}
+ const version=typeof payload.version==='string' && /^v[0-9]+$/.test(payload.version)?payload.version:'';
+ event.waitUntil(self.registration.showNotification('PPM update available'+(version?' · '+version:''),{body:'Tap to open PPM and check for the update.',tag:'ppm-update',icon:new URL('assets/icons/icon-192.png',self.registration.scope).href}));
+});
