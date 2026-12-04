@@ -54,3 +54,17 @@ body { background:var(--background); }
 #updateDialog #alertPermission{font-weight:600;margin-top:12px}#updateDialog #alertResult{overflow-wrap:anywhere}
 @media(max-width:600px){#dashboard .stats-panel,#dashboard .dash-start,#dashboard .dash-grid .panel{--section-pad:14px}#dashboard .dash-start #stationTiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:800px){main{touch-action:pan-y pinch-zoom;}}
+/* v26: consistent Material section headers across navigation views. */
+#clean,#history,#analytics,#manage{--section-color:#1565c0}
+#clean{--section-color:#2e7d32}#history{--section-color:#455a64}#analytics{--section-color:#00838f}#manage{--section-color:#1565c0}
+:is(#clean,#history,#analytics,#manage) .panel{--section-pad:16px;padding:var(--section-pad);border-radius:12px;min-width:0;overflow:hidden}
+:is(#clean,#history,#analytics,#manage) .panel>h2:first-child,:is(#clean,#history,#analytics,#manage) .panel>.panelhead:first-child{box-sizing:border-box;width:calc(100% + 2 * var(--section-pad));max-width:none;margin:calc(-1 * var(--section-pad)) calc(-1 * var(--section-pad)) 16px;padding:14px var(--section-pad);background:var(--section-color);color:white;border:0;border-radius:0;font-size:17px;line-height:1.4}
+#clean .panelhead h2,#clean .panelhead .muted,#clean .panelhead p{color:white}
+#clean .nonumber-head{background:#455a64;color:white;padding:12px;border-radius:8px}#clean .nonumber-head small{color:white}
+#manage .manage-list-title,#manage .data-heading{background:#455a64;color:white;padding:12px;border-radius:8px}
+#manage .data-column:nth-child(1){--section-color:#1565c0}#manage .data-column:nth-child(2){--section-color:#2e7d32}#manage .data-column:nth-child(3){--section-color:#b71c1c}
+#manage .data-column>h3{background:var(--section-color);color:white;padding:12px;border-radius:8px;margin:0 0 12px}
+#analytics .analytics-filters>.material-heading{grid-column:1/-1}
+#analytics .panel:nth-of-type(3){--section-color:#1565c0}
+#updateDialog>h2:first-child{background:#1565c0;color:white;padding:14px;border-radius:8px}
+@media(max-width:600px){:is(#clean,#history,#analytics,#manage) .panel{--section-pad:12px}}

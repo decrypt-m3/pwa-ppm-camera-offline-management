@@ -76,7 +76,7 @@ async function setupAppUpdates() {
     };
     async function checkNow(manual = false) {
         if (!navigator.onLine) { if (manual && !registration.waiting) status.textContent = 'Offline. Connect to the internet to check for updates.'; return; }
-        try { const response = await fetch("./version.json?t=" + Date.now(), {cache:"no-store"}); if(response.ok){const latest=await response.json();versionInfo.textContent="Installed: v25 · Published: "+latest.version;} } catch {}
+        try { const response = await fetch("./version.json?t=" + Date.now(), {cache:"no-store"}); if(response.ok){const latest=await response.json();versionInfo.textContent="Installed: v26 · Published: "+latest.version;} } catch {}
         try { await registration.update(); available(); if (manual && !registration.waiting) status.textContent = registration.installing ? 'Checking and preparing update…' : 'No waiting update. If published version differs, retry shortly.'; }
         catch { if (manual && !registration.waiting) status.textContent = 'Could not check for updates. Try again later.'; }
     }
@@ -89,8 +89,8 @@ async function setupAppUpdates() {
             if(registration.waiting){applying=true;registration.waiting.postMessage('SKIP_WAITING');return;}
             if(registration.installing){status.textContent='Update preparing. Wait for Install update.';return;}
             // Refill the current cache before reloading; never delete IndexedDB.
-            const published=await response.json(); if(published.version !== 'v25'){status.textContent='New version published. Check for updates again shortly.';return;}
-            const cache=await caches.open('ppm-camera-v25');
+            const published=await response.json(); if(published.version !== 'v26'){status.textContent='New version published. Check for updates again shortly.';return;}
+            const cache=await caches.open('ppm-camera-v26');
             const keys=await cache.keys();
             if(!keys.length) throw Error('No cached resources');
             await cache.addAll(keys.map(r=>new Request(r,{cache:'reload'})));

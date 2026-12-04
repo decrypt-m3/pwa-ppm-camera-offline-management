@@ -36,7 +36,7 @@
         <span class="offline"><i></i> Offline ready</span>
     </header>
     <div class="update-tools"><button id="updateBell" type="button" aria-label="Notifications">🔔 <span id="updateBadge" hidden>1</span></button></div>
-    <dialog id="updateDialog"><h2>Notifications</h2><p id="versionInfo">Installed: v25</p><p id="updateStatus" role="status">No updates available.</p><button id="applyUpdate" class="primary" hidden>Install update</button> <button id="checkUpdate" class="soft">Check for updates</button> <p id="alertPermission" role="status">Checking device notification permission…</p><button id="enableAlerts" class="soft">Enable device alerts</button> <button id="testAlerts" class="soft">Send test notification</button><p id="alertResult" role="status"></p><p class="muted">Device alerts require permission. Background alerts require administrator setup.</p> <p id="pushStatus" role="status"></p><button id="enablePush" class="soft">Enable background alerts</button> <button id="disablePush" class="soft">Disable background alerts</button> <button id="repairCache" class="soft">Repair app cache</button> <button id="closeUpdates" class="soft">Close</button></dialog>
+    <dialog id="updateDialog"><h2>Notifications</h2><p id="versionInfo">Installed: v26</p><p id="updateStatus" role="status">No updates available.</p><button id="applyUpdate" class="primary" hidden>Install update</button> <button id="checkUpdate" class="soft">Check for updates</button> <p id="alertPermission" role="status">Checking device notification permission…</p><button id="enableAlerts" class="soft">Enable device alerts</button> <button id="testAlerts" class="soft">Send test notification</button><p id="alertResult" role="status"></p><p class="muted">Device alerts require permission. Background alerts require administrator setup.</p> <p id="pushStatus" role="status"></p><button id="enablePush" class="soft">Enable background alerts</button> <button id="disablePush" class="soft">Disable background alerts</button> <button id="repairCache" class="soft">Repair app cache</button> <button id="closeUpdates" class="soft">Close</button></dialog>
 
     <div class="layout">
         <aside class="sidebar">
@@ -105,7 +105,7 @@
                 </div>
 
                 <div class="panel">
-                    
+                    <h2 class="material-heading">Cleaning session</h2>
                     <div class="checklist-meta checklist-meta-top">
                         <div class="cleaning-date-line">
                             <span class="meta-caption">Cleaning date</span>
@@ -223,6 +223,7 @@
                     </div>
                 </div>
                 <div class="panel">
+                    <h2 class="material-heading">Saved reports</h2>
                     <div class="history-filters">
                         <input id="historySearch" class="search" placeholder="Search station or camera…">
                         <label>From date<input id="historyFrom" type="date"></label>
@@ -266,7 +267,7 @@
                     </div>
                     <div id="manageStations" class="manage-station-grid"></div>
                 </div>
- <h2>Data management</h2><p class="muted">Back up before restoring or resetting records.</p><div class="data-columns"><div class="data-column"><h3>Backup</h3><div class="panel">
+ <h2 class="material-heading data-heading">Data management</h2><p class="muted">Back up before restoring or resetting records.</p><div class="data-columns"><div class="data-column"><h3>Backup</h3><div class="panel">
                     <h2>Export backup</h2>
                     <p class="muted">Downloads stations, cameras and cleaning history as a JSON file.</p>
                     <button class="primary" id="exportBackup">Download backup</button>
@@ -292,7 +293,7 @@
                     <h2>Reset sample data</h2>
                     <p class="muted">This removes all saved local records including cameras and stations.</p>
                     <button class="danger" id="resetData">Reset application data</button>
-                </div></div></div></section><section id="analytics" class="view"><div class="pagehead"><div><p class="eyebrow">REPORTING</p><h1>Cleaning analytics</h1><p class="muted">Saved records on this device only.</p></div></div><div class="panel analytics-filters"><label>Period<select id="analyticsPeriod"><option value="day">Today</option><option value="week">This week</option><option value="month" selected>This month</option><option value="year">This year</option><option value="custom">Custom range</option></select></label><label>From<input type="date" id="analyticsFrom"></label><label>To<input type="date" id="analyticsTo"></label><label>Station / location<select id="analyticsStation"></select></label></div><div id="analyticsStats" class="analytics-stats"></div><div class="panel"><h2>Cleaning by station</h2><div id="analyticsRows"></div></div><div class="panel"><h2>Activity trend</h2><div id="analyticsTrend"></div></div><div class="panel"><h2>Numbered camera coverage</h2><p class="muted">Based on current inventory and selected dates. Unnumbered cameras are excluded from coverage.</p><div id="analyticsCoverage"></div></div><div class="panel"><h2>Report tools</h2><button class="primary" id="analyticsExport">Export CSV (Excel)</button> <button class="soft" id="analyticsCopy">Copy WhatsApp summary</button></div></section>
+                </div></div></div></section><section id="analytics" class="view"><div class="pagehead"><div><p class="eyebrow">REPORTING</p><h1>Cleaning analytics</h1><p class="muted">Saved records on this device only.</p></div></div><div class="panel analytics-filters"><h2 class="material-heading">Report filters</h2><label>Period<select id="analyticsPeriod"><option value="day">Today</option><option value="week">This week</option><option value="month" selected>This month</option><option value="year">This year</option><option value="custom">Custom range</option></select></label><label>From<input type="date" id="analyticsFrom"></label><label>To<input type="date" id="analyticsTo"></label><label>Station / location<select id="analyticsStation"></select></label></div><div id="analyticsStats" class="analytics-stats"></div><div class="panel"><h2>Cleaning by station</h2><div id="analyticsRows"></div></div><div class="panel"><h2>Activity trend</h2><div id="analyticsTrend"></div></div><div class="panel"><h2>Numbered camera coverage</h2><p class="muted">Based on current inventory and selected dates. Unnumbered cameras are excluded from coverage.</p><div id="analyticsCoverage"></div></div><div class="panel"><h2>Report tools</h2><button class="primary" id="analyticsExport">Export CSV (Excel)</button> <button class="soft" id="analyticsCopy">Copy WhatsApp summary</button></div></section>
 
             <footer class="mobile-footer">
                 Your records stay on this device. No account or internet database.

@@ -1,5 +1,5 @@
 // Set to your deployed HTTPS Worker URL before publishing.
-const PPM_PUSH_URL = '';
+const PPM_PUSH_URL = 'https://ppm-push-service.renren-mark1218.workers.dev';
 function setupBackgroundPush(registration) {
  const status=getElement('pushStatus'), enable=getElement('enablePush'), disable=getElement('disablePush');
  const supported=!!(registration.pushManager && 'Notification' in window);
