@@ -1,7 +1,7 @@
 /* Offline asset caching. */
 
 <<<<<<< HEAD
-const CACHE_NAME = "ppm-no-number-cameras-v20";
+const CACHE_NAME = "ppm-no-number-cameras-v21";
 =======
 const CACHE_NAME = "ppm-camera-v21";
 >>>>>>> 2b9b214 (applied crm-based design and Device update alerts)
