@@ -77,3 +77,6 @@ body { background:var(--background); }
 #updateDialog #pushStatus{background:#edf4fb;padding:12px;border-radius:8px;line-height:1.5}
 #updateDialog details{margin:12px 0;color:#455a64}#updateDialog summary{cursor:pointer;padding:8px 0}
 @media(max-width:600px){.notification-banner{align-items:stretch;flex-direction:column}.notification-banner button{width:100%}}
+
+/* v28 compact notification controls */
+#updateDialog{width:min(360px,92vw);box-sizing:border-box;padding:16px;margin:auto;font-size:13px;line-height:1.45}#updateDialog .notification-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}#updateDialog .notification-head h2{font-size:18px;margin:0}#updateDialog #closeUpdates{width:40px;min-height:40px;padding:0;font-size:22px;margin:0}#updateDialog p{font-size:13px;margin:8px 0}#updateDialog #pushStatus{padding:10px}#updateDialog button{font-size:13px;min-height:44px;padding:9px 12px;margin:4px 0}#updateDialog .update-section{border-top:1px solid #dce4ef;margin-top:12px;padding-top:6px}#updateDialog #versionInfo{font-size:12px;color:#64748b}#notificationBanner button{position:relative;touch-action:manipulation;pointer-events:auto}

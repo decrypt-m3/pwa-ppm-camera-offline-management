@@ -86,3 +86,6 @@ Configured public Worker URL in push.js and extended Material section styling to
 
 ## v27
 Simplified notification dialog and Overview opt-in banner. Permission requests require a user tap; existing granted subscriptions are registered automatically on launch, reconnect and return to the app. Explicit opt-out persists locally. Blocked permissions require manual browser/device settings changes; PWAs cannot reliably launch native notification settings. Existing Worker and GitHub Actions configuration unchanged.
+
+## v28
+Compact notifications dialog; banner opens notification settings dialog and attempts registration; bounded push requests; remember confirmed subscription endpoint; remove test notification control; move cache repair to Manage > App maintenance.
