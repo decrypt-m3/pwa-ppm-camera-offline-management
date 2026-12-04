@@ -1,14 +1,6 @@
 /* Offline asset caching. */
 
-<<<<<<< HEAD
-<<<<<<< HEAD
-const CACHE_NAME = "ppm-no-number-cameras-v21";
-=======
-const CACHE_NAME = "ppm-camera-v21";
->>>>>>> 2b9b214 (applied crm-based design and Device update alerts)
-=======
-const CACHE_NAME = "ppm-camera-v22";
->>>>>>> a3eaa3a (Add cleaning analytics, unify management and improve PWA updates)
+const CACHE_NAME = "ppm-camera-v23";
 
 const APP_FILES = [
     "./",

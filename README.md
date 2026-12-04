@@ -62,3 +62,6 @@ When you open the app, the **Dashboard** displays:
 ```[cite: 209]
 ## v20
 Analytics uses saved local reports, with calendar periods (Monday-start week), custom range, station/location filter, CSV and WhatsApp summary. Coverage uses current numbered inventory; historical renames and duplicate names can affect coverage. Unnumbered entries count as occurrences only. Manage includes backup, restore and reset columns. Update checks use version.json and service-worker.js; increment both and the installed version label/repair cache name for subsequent releases. Cache repair does not clear IndexedDB. Back up before deployment. Device alerts require supported browser permission; no closed-app push service.
+
+## v23
+CRM-inspired horizontal dashboard, weekly activity, monthly station coverage and compact recent reports.
