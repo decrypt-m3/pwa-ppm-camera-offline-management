@@ -1,12 +1,17 @@
 // Only push subscriptions are sent to the Worker; cleaning records remain local.
-const PPM_PUSH_URL = 'https://ppm-push-service.renren-mark1218.workers.dev';
+const PPM_PUSH_URL = location.origin === 'https://decrypt-m3.github.io' && location.pathname.startsWith('/pwa-ppm-camera-offline-management/') ? 'https://ppm-push-service.renren-mark1218.workers.dev' : (location.origin === 'http://localhost:8082' || location.origin === 'https://ppm-camera-beta.pages.dev') ? (localStorage.getItem('ppm-dev-push-url') || '') : '';
 function setupBackgroundPush(registration, dialog) {
  const status=getElement('pushStatus'), enable=getElement('enablePush'), disable=getElement('disablePush');
  const banner=getElement('notificationBanner'), bannerText=getElement('notificationBannerText'), bannerButton=getElement('bannerEnable');
+ if (!PPM_PUSH_URL) {
+   status.textContent = 'Development push not configured';
+   enable.hidden = disable.hidden = banner.hidden = true;
+   return;
+ }
  const supported=!!(registration.pushManager && 'Notification' in window);
  const preference='ppm-push-opt-out';
  let optedOut=localStorage.getItem(preference)==='1', busy=false, registered=false;
- const confirmedKey='ppm-push-confirmed-endpoint';
+ const confirmedKey='ppm-push-confirmed-endpoint:'+PPM_PUSH_URL;
  function paint(message, active=false) {
    status.textContent=active?'Enabled':!supported?'Unavailable':Notification.permission==='denied'?'Blocked in settings':optedOut?'Disabled':message.startsWith('Connect')?'Internet required':message.startsWith('Notifications not ready')?'Retry needed':'Off'; status.title=message; status.setAttribute('aria-label',message); banner.hidden=active||!supported||optedOut;
    bannerText.textContent=message; enable.hidden=active||!supported; disable.hidden=!active; enable.disabled=disable.disabled=busy; bannerButton.disabled=false;
@@ -28,7 +33,7 @@ function setupBackgroundPush(registration, dialog) {
      registered=!!(sub && localStorage.getItem(confirmedKey)===sub.endpoint);
      if(registered)paint('Notifications enabled.',true);
      if(!navigator.onLine){paint(registered&&sub?'Notifications enabled.':'Connect to the internet to finish enabling notifications.',!!(registered&&sub));return;}
-     if(!sub){const {publicKey}=await request('/config');if(!publicKey)throw Error('Missing public key');const b64=publicKey.replace(/-/g,'+').replace(/_/g,'/');const key=Uint8Array.from(atob(b64.padEnd(Math.ceil(b64.length/4)*4,'=')),c=>c.charCodeAt(0));sub=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});}
+     {const {publicKey}=await request('/config');if(!publicKey)throw Error('Missing public key');const b64=publicKey.replace(/-/g,'+').replace(/_/g,'/');const key=Uint8Array.from(atob(b64.padEnd(Math.ceil(b64.length/4)*4,'=')),c=>c.charCodeAt(0));if(sub && (!sub.options.applicationServerKey || new Uint8Array(sub.options.applicationServerKey).join(',')!==key.join(','))){await sub.unsubscribe();sub=null;registered=false;} if(!sub)sub=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});}
      await send(sub,'POST');localStorage.setItem(confirmedKey,sub.endpoint);registered=true;paint('Notifications enabled. You will receive app update alerts.',true);
    }catch(e){paint(registered?'Notifications enabled. Will retry connection automatically.':'Notifications not ready. Tap Enable to retry, or reconnect to the internet.',registered);console.warn('Push registration:',e);}
    finally{busy=false;enable.disabled=disable.disabled=bannerButton.disabled=false;}
