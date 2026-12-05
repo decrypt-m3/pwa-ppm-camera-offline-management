@@ -57,7 +57,7 @@ async function setupAppUpdates() {
         notifying = true;
         try { if (await sendDeviceAlert()) notifiedWorker = worker; } finally { notifying = false; }
     }
-    bell.onclick = () => { refreshPermission(); dialog.showModal(); };
+    bell.onclick = () => { refreshPermission(); dialog.showModal(); verifyOffline(); };
     getElement('closeUpdates').onclick = () => dialog.close();
     dialog.addEventListener('click', e => { if(e.target !== dialog) return; const r=dialog.getBoundingClientRect(); if(e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) dialog.close(); });
     refreshPermission();
@@ -74,25 +74,57 @@ async function setupAppUpdates() {
     }
     registration = await navigator.serviceWorker.register('./service-worker.js', {updateViaCache:'none'});
     setupBackgroundPush(registration, dialog);
-    const offlineStatus = document.createElement("p");
-    offlineStatus.setAttribute("role", "status");
-    offlineStatus.textContent = "Checking offline files…";
-    versionInfo.insertAdjacentElement("afterend", offlineStatus);
+    const offlinePanel = document.createElement("div");
+    offlinePanel.className = "update-section";
+    offlinePanel.innerHTML = '<strong>Offline files</strong><p role="status" id="offlineStatus">Checking…</p><progress id="offlineProgress" max="100" hidden></progress><p class="update-timing" id="offlineVerified"></p><p class="update-timing" id="offlineRepair"></p><button type="button" class="soft" id="verifyOfflineFiles">Verify files</button> <button type="button" class="soft" id="copyOfflineDiagnostics">Copy diagnostics</button>';
+    versionInfo.closest(".update-section").before(offlinePanel);
+    const offlineStatus = getElement("offlineStatus");
+    const offlineProgress = getElement("offlineProgress");
+    const offlineVerified = getElement("offlineVerified");
+    const offlineRepair = getElement("offlineRepair");
+    let lastStatus = null, lastRepair = null, verificationTimer;
     function verifyOffline(repair = navigator.onLine) {
         const worker = navigator.serviceWorker.controller;
+        clearTimeout(verificationTimer);
+        offlineProgress.hidden = true;
         if (!worker || worker !== registration.active) {
             offlineStatus.textContent = "Offline readiness not verified yet.";
             return;
         }
-        offlineStatus.textContent = repair ? "Checking / repairing offline files…" : "Checking offline files…";
+        offlineStatus.textContent = "Checking offline files…";
         worker.postMessage(repair ? "PPM_REPAIR_OFFLINE" : "PPM_VERIFY_OFFLINE");
+        verificationTimer = setTimeout(() => {
+            offlineStatus.textContent = "Verification pending · Retry if needed";
+        }, 30000);
     }
+    getElement("verifyOfflineFiles").onclick = () => verifyOffline();
+    getElement("copyOfflineDiagnostics").onclick = async () => {
+        const report = JSON.stringify({installed:"v35.1", published:latestVersion, online:navigator.onLine, status:offlineStatus.textContent, verification:lastStatus, lastRepair}, null, 2);
+        try { await navigator.clipboard.writeText(report); showToast("Diagnostics copied."); }
+        catch { showToast("Could not copy diagnostics."); }
+    };
     navigator.serviceWorker.addEventListener("message", event => {
-        if (event.source !== registration.active || event.data?.type !== "PPM_OFFLINE_STATUS") return;
-        const {done, total} = event.data;
+        if (event.source !== registration.active) return;
+        const data = event.data;
+        if (data?.type === "PPM_REPAIR_PROGRESS") {
+            offlineStatus.textContent = "Repairing · " + data.recovered + "/" + data.missing + " files";
+            offlineProgress.hidden = false;
+            offlineProgress.value = Math.floor(100 * data.recovered / data.missing);
+            return;
+        }
+        if (data?.type !== "PPM_OFFLINE_STATUS") return;
+        clearTimeout(verificationTimer);
+        lastStatus = data;
+        const {done, total} = data;
+        offlineProgress.hidden = true;
         offlineStatus.textContent = done === total
-            ? "Offline ready · " + done + "/" + total + " files verified"
-            : "Offline files incomplete · " + done + "/" + total + " · Connect and retry";
+            ? "Offline ready · " + done + "/" + total
+            : "Offline files incomplete · " + done + "/" + total;
+        offlineVerified.textContent = "Last verified: " + new Date(data.verifiedAt || Date.now()).toLocaleTimeString();
+        if (data.repair) {
+            lastRepair = data.repair;
+            offlineRepair.textContent = "Last repair: " + lastRepair.recovered + "/" + lastRepair.missing + " files · " + (lastRepair.durationMs / 1000).toFixed(2) + " sec";
+        }
     });
     navigator.serviceWorker.addEventListener("controllerchange", () => verifyOffline());
     window.addEventListener("online", () => verifyOffline());
