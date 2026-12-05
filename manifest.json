@@ -1,7 +1,9 @@
 {
     "name": "PPM Camera Management",
     "short_name": "PPM Camera",
-    "start_url": "./index.html",
+    "id": "./index.html",
+    "start_url": "./",
+    "scope": "./",
     "display": "standalone",
     "background_color": "#f5f7fb",
     "theme_color": "#10233f",

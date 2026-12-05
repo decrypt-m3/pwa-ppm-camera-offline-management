@@ -1,10 +1,9 @@
 /* Offline asset caching. */
 
-const CACHE_NAME = "ppm-camera-v35";
+const CACHE_NAME = "ppm-camera-v35.1";
 
 const APP_FILES = [
     "./",
-    "./index.html",
     "./manifest.json",
     "./css/base/reset.css",
     "./css/base/variables.css",
@@ -43,9 +42,11 @@ const APP_FILES = [
 
 async function broadcast(data) {
     const clients = await self.clients.matchAll({type:'window', includeUncontrolled:true});
-    for (const client of clients) client.postMessage(data);
+    for (const client of clients) {
+        if (client.url.startsWith(self.registration.scope)) client.postMessage(data);
+    }
 }
-let progress = {type:'PPM_PROGRESS', done:0, total:APP_FILES.length, startedAt:Date.now(), version:'v35'};
+let progress = {type:'PPM_PROGRESS', done:0, total:APP_FILES.length, startedAt:Date.now(), version:'v35.1'};
 self.addEventListener("install", event => {
     event.waitUntil((async () => {
         const cache = await caches.open(CACHE_NAME);
@@ -56,13 +57,14 @@ self.addEventListener("install", event => {
                     const request = new Request(new URL(url,self.registration.scope), {cache:'reload'});
                     const response = await fetch(request);
                     if (!response.ok) throw Error('Asset download failed: '+url);
+                    if (url === "./" && response.redirected) throw Error("App root must not redirect");
                     await cache.put(request,response);
                     progress = {...progress,done:progress.done+1};
                     await broadcast(progress);
                 }));
             }
         } catch (error) {
-            await broadcast({type:'PPM_UPDATE_ERROR',version:'v35'});
+            await broadcast({type:'PPM_UPDATE_ERROR',version:'v35.1'});
             throw error;
         }
     })());
@@ -81,7 +83,19 @@ self.addEventListener("fetch", (event) => {
     if (url.origin !== self.location.origin || url.pathname.endsWith('/version.json')) return;
     event.respondWith((async () => {
         const cache = await caches.open(CACHE_NAME);
-        if (event.request.mode === 'navigate') return (await cache.match('./index.html')) || fetch(event.request);
+        if (event.request.mode === 'navigate') {
+            const root = new URL("./", self.registration.scope);
+            const cached = await cache.match(root.href);
+            if (cached?.ok && !cached.redirected) return cached;
+            try {
+                return await fetch(event.request);
+            } catch {
+                return new Response("App unavailable offline. Connect and reopen PPM.", {
+                    status: 503,
+                    headers: { "Content-Type": "text/plain; charset=utf-8" }
+                });
+            }
+        }
         return (await cache.match(event.request)) || fetch(event.request);
     })());
 });
@@ -92,6 +106,6 @@ self.addEventListener('notificationclick', event => {event.notification.close();
 
 self.addEventListener('push', event => {
  let payload={};try{payload=event.data.json();}catch{}
- const version=typeof payload.version==='string' && /^v[0-9]+$/.test(payload.version)?payload.version:'';
+ const version=typeof payload.version==='string' && /^v[0-9]+(?:\.[0-9]+)?$/.test(payload.version)?payload.version:'';
  event.waitUntil(self.registration.showNotification('PPM update available'+(version?' · '+version:''),{body:'Tap to open PPM and check for the update.',tag:'ppm-update',renotify:true,icon:new URL('assets/icons/icon-192.png',self.registration.scope).href}));
 });
