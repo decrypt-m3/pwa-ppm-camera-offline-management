@@ -173,3 +173,11 @@ body, main { background: var(--background); }
 /* v35: full-width desktop and circular bell */
 @media(min-width:901px){.layout>main{width:100%;max-width:none;margin:0;box-sizing:border-box}}
 #updateBell{border-radius:50%!important;min-width:44px;min-height:44px;flex-shrink:0}
+
+/* Compact notification dialog */
+#updateDialog { width: min(92vw, 360px); padding: 16px; max-height: 85vh; overflow: auto; }
+#updateDialog .offline-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#updateDialog button { min-height: 36px; padding: 8px 12px; font-size: 13px; }
+#updateDialog .offline-actions button { width: 100%; margin: 0; }
+#updateDialog .update-section { padding-block: 10px; }
+#updateDialog p { font-size: 13px; }
