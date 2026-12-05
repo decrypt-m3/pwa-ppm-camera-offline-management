@@ -40,6 +40,39 @@ const APP_FILES = [
     "./js/app.js"
 ];
 
+const ROOT = new URL("./", self.registration.scope).href;
+const REQUIRED = APP_FILES.map(path => new URL(path, ROOT).href);
+let repairTask;
+
+async function inspectCache() {
+    const cache = await caches.open(CACHE_NAME);
+    const missing = [];
+    for (const url of REQUIRED) {
+        const response = await cache.match(url);
+        if (!response || !response.ok || response.redirected) missing.push(url);
+    }
+    return {type:"PPM_OFFLINE_STATUS", done:REQUIRED.length-missing.length, total:REQUIRED.length, missing};
+}
+
+async function repairCache() {
+    if (repairTask) return repairTask;
+    repairTask = (async () => {
+        const initial = await inspectCache();
+        if (!initial.missing.length) return initial;
+        const version = await fetch(new URL("version.json", ROOT), {cache:"no-store"});
+        if (!version.ok || (await version.json()).version !== "v35.1") return initial;
+        const cache = await caches.open(CACHE_NAME);
+        for (const url of initial.missing) {
+            try {
+                const response = await fetch(url, {cache:"reload"});
+                if (response.ok && !response.redirected) await cache.put(url, response);
+            } catch {}
+        }
+        return inspectCache();
+    })().finally(() => { repairTask = null; });
+    return repairTask;
+}
+
 async function broadcast(data) {
     const clients = await self.clients.matchAll({type:'window', includeUncontrolled:true});
     for (const client of clients) {
@@ -80,7 +113,9 @@ self.addEventListener("fetch", (event) => {
     if (event.request.method !== "GET") return;
 
     const url = new URL(event.request.url);
-    if (url.origin !== self.location.origin || url.pathname.endsWith('/version.json')) return;
+    if (!url.href.startsWith(ROOT) || url.pathname.endsWith('/version.json')) return;
+    if (event.request.mode !== 'navigate' && !REQUIRED.includes(url.href)) return;
+    if (event.request.mode === 'navigate' && ![new URL(ROOT).pathname, new URL('index.html', ROOT).pathname].includes(url.pathname)) return;
     event.respondWith((async () => {
         const cache = await caches.open(CACHE_NAME);
         if (event.request.mode === 'navigate') {
@@ -100,7 +135,21 @@ self.addEventListener("fetch", (event) => {
     })());
 });
 
-self.addEventListener("message", event => { if (event.data === "SKIP_WAITING") event.waitUntil(self.skipWaiting()); if(event.data === "PPM_GET_PROGRESS") event.source?.postMessage(progress); });
+self.addEventListener("message", event => {
+    if (event.data === "SKIP_WAITING") event.waitUntil(self.skipWaiting());
+    if (event.data === "PPM_GET_PROGRESS") event.source?.postMessage(progress);
+    if (event.data === "PPM_VERIFY_OFFLINE" || event.data === "PPM_REPAIR_OFFLINE") {
+        event.waitUntil((async () => {
+            let result;
+            try {
+                result = event.data === "PPM_REPAIR_OFFLINE" ? await repairCache() : await inspectCache();
+            } catch {
+                result = await inspectCache();
+            }
+            event.source?.postMessage(result);
+        })());
+    }
+});
 
 self.addEventListener('notificationclick', event => {event.notification.close();event.waitUntil((async()=>{const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});const client=windows.find(c=>c.url.startsWith(self.registration.scope));if(client){await client.focus();client.postMessage("PPM_CHECK_UPDATE");return;}return self.clients.openWindow(new URL("?update=1",self.registration.scope).href);})());});
 
