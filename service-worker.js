@@ -51,7 +51,7 @@ async function inspectCache() {
         const response = await cache.match(url);
         if (!response || !response.ok || response.redirected) missing.push(url);
     }
-    return {type:"PPM_OFFLINE_STATUS", done:REQUIRED.length-missing.length, total:REQUIRED.length, missing};
+    return {type:"PPM_OFFLINE_STATUS", done:REQUIRED.length-missing.length, total:REQUIRED.length, missing, verifiedAt:Date.now()};
 }
 
 async function repairCache() {
@@ -59,16 +59,24 @@ async function repairCache() {
     repairTask = (async () => {
         const initial = await inspectCache();
         if (!initial.missing.length) return initial;
+        const startedAt = Date.now();
+        let recovered = 0;
+        const report = () => broadcast({type:"PPM_REPAIR_PROGRESS", missing:initial.missing.length, recovered, done:initial.done+recovered, total:initial.total});
+        await report();
         const version = await fetch(new URL("version.json", ROOT), {cache:"no-store"});
         if (!version.ok || (await version.json()).version !== "v35.1") return initial;
         const cache = await caches.open(CACHE_NAME);
         for (const url of initial.missing) {
             try {
                 const response = await fetch(url, {cache:"reload"});
-                if (response.ok && !response.redirected) await cache.put(url, response);
+                if (response.ok && !response.redirected) {
+                    await cache.put(url, response);
+                    recovered++;
+                }
+                await report();
             } catch {}
         }
-        return inspectCache();
+        return {...await inspectCache(), repair:{missing:initial.missing.length, recovered, durationMs:Date.now()-startedAt}};
     })().finally(() => { repairTask = null; });
     return repairTask;
 }
