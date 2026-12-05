@@ -76,13 +76,18 @@ async function setupAppUpdates() {
     setupBackgroundPush(registration, dialog);
     const offlinePanel = document.createElement("div");
     offlinePanel.className = "update-section";
-    offlinePanel.innerHTML = '<strong>Offline files</strong><p role="status" id="offlineStatus">Checking…</p><progress id="offlineProgress" max="100" hidden></progress><p class="update-timing" id="offlineVerified"></p><p class="update-timing" id="offlineRepair"></p><button type="button" class="soft" id="verifyOfflineFiles">Verify files</button> <button type="button" class="soft" id="copyOfflineDiagnostics">Copy diagnostics</button>';
+    offlinePanel.innerHTML = '<strong>Offline files</strong><p role="status" id="offlineStatus">Checking…</p><progress id="offlineProgress" max="100" hidden></progress><p class="update-timing" id="offlineVerified"></p><p class="update-timing" id="offlineRepair"></p><div class="offline-actions"><button type="button" class="soft" id="verifyOfflineFiles">Verify</button><button type="button" class="soft" id="copyOfflineDiagnostics">Diagnostics</button></div>';
     versionInfo.closest(".update-section").before(offlinePanel);
     const offlineStatus = getElement("offlineStatus");
     const offlineProgress = getElement("offlineProgress");
     const offlineVerified = getElement("offlineVerified");
     const offlineRepair = getElement("offlineRepair");
     let lastStatus = null, lastRepair = null, verificationTimer;
+    try { lastRepair = JSON.parse(localStorage.getItem("ppm-last-repair-v35.1") || "null"); } catch {}
+    function paintLastRepair() {
+        if (lastRepair) offlineRepair.textContent = "Last repair: " + lastRepair.recovered + "/" + lastRepair.missing + " files · " + (lastRepair.durationMs / 1000).toFixed(2) + " sec";
+    }
+    paintLastRepair();
     function verifyOffline(repair = navigator.onLine) {
         const worker = navigator.serviceWorker.controller;
         clearTimeout(verificationTimer);
@@ -123,7 +128,8 @@ async function setupAppUpdates() {
         offlineVerified.textContent = "Last verified: " + new Date(data.verifiedAt || Date.now()).toLocaleTimeString();
         if (data.repair) {
             lastRepair = data.repair;
-            offlineRepair.textContent = "Last repair: " + lastRepair.recovered + "/" + lastRepair.missing + " files · " + (lastRepair.durationMs / 1000).toFixed(2) + " sec";
+            try { localStorage.setItem("ppm-last-repair-v35.1", JSON.stringify(lastRepair)); } catch {}
+            paintLastRepair();
         }
     });
     navigator.serviceWorker.addEventListener("controllerchange", () => verifyOffline());
