@@ -1,0 +1,7 @@
+# Cloudflare local development
+.wrangler/
+.dev.vars*
+.env*
+
+# Node.js dependencies
+node_modules/
