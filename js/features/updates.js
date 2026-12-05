@@ -74,6 +74,30 @@ async function setupAppUpdates() {
     }
     registration = await navigator.serviceWorker.register('./service-worker.js', {updateViaCache:'none'});
     setupBackgroundPush(registration, dialog);
+    const offlineStatus = document.createElement("p");
+    offlineStatus.setAttribute("role", "status");
+    offlineStatus.textContent = "Checking offline files…";
+    versionInfo.insertAdjacentElement("afterend", offlineStatus);
+    function verifyOffline(repair = navigator.onLine) {
+        const worker = navigator.serviceWorker.controller;
+        if (!worker || worker !== registration.active) {
+            offlineStatus.textContent = "Offline readiness not verified yet.";
+            return;
+        }
+        offlineStatus.textContent = repair ? "Checking / repairing offline files…" : "Checking offline files…";
+        worker.postMessage(repair ? "PPM_REPAIR_OFFLINE" : "PPM_VERIFY_OFFLINE");
+    }
+    navigator.serviceWorker.addEventListener("message", event => {
+        if (event.source !== registration.active || event.data?.type !== "PPM_OFFLINE_STATUS") return;
+        const {done, total} = event.data;
+        offlineStatus.textContent = done === total
+            ? "Offline ready · " + done + "/" + total + " files verified"
+            : "Offline files incomplete · " + done + "/" + total + " · Connect and retry";
+    });
+    navigator.serviceWorker.addEventListener("controllerchange", () => verifyOffline());
+    window.addEventListener("online", () => verifyOffline());
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) verifyOffline(); });
+    verifyOffline();
     navigator.serviceWorker.addEventListener("message", e => {
         if(e.data === "PPM_CHECK_UPDATE") {
             if (e.source !== registration.active) return;
@@ -129,26 +153,13 @@ async function setupAppUpdates() {
             await registration.update();
             if(registration.waiting){applying=true;targetVersion=targetVersion || latestVersion;persistTiming();registration.waiting.postMessage('SKIP_WAITING');return;}
             if(registration.installing){repairStatus.textContent='Update preparing. Wait for Install update.';return;}
-            // Refill the current cache before reloading; never delete IndexedDB.
-            const published=await response.json(); if(published.version !== 'v35.1'){repairStatus.textContent='New version published. Check for updates again shortly.';return;}
-            const cache=await caches.open('ppm-camera-v35.1');
-            const keys=await cache.keys();
-            if(!keys.length) throw Error('No cached resources');
-            const root = new URL("./", registration.scope).href;
-            const legacy = new URL("./index.html", registration.scope).href;
-            const requests = keys.filter(request => request.url !== legacy)
-                .map(request => new Request(request, { cache: "reload" }));
-            const responses = await Promise.all(requests.map(request => fetch(request)));
-            for (let i = 0; i < responses.length; i++) {
-                if (!responses[i].ok || (requests[i].url === root && responses[i].redirected)) {
-                    throw Error("Unsafe cache repair response");
-                }
+            const published = await response.json();
+            if (published.version !== "v35.1") {
+                repairStatus.textContent = "New version published. Check for updates.";
+                return;
             }
-            for (let i = 0; i < responses.length; i++) {
-                await cache.put(requests[i], responses[i]);
-            }
-            await cache.delete(legacy);
-            location.reload();
+            verifyOffline(true);
+            repairStatus.textContent = "Repair requested. See offline readiness above.";
         } catch(e){repairStatus.textContent='Repair failed. Existing saved records remain unchanged. Try again online.';}
     };
     check.onclick = () => checkNow(true);
