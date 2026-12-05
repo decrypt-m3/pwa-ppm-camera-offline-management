@@ -1,0 +1,12 @@
+{
+  "name": "ppm-push-dev",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-06",
+  "kv_namespaces": [
+    {
+      "binding": "SUBSCRIPTIONS",
+      "id": "02344ac8dcd94ecba5055da643b126de"
+    }
+  ],
+  "keep_vars": true
+}
