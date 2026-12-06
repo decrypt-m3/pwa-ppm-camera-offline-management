@@ -123,7 +123,7 @@ function formatCleaningReport(session) {
     if (groups.length === 1 && separate.length === 0) {
         const total = groups[0].cameraNames.length + perGroup[0];
         return [
-            "DEWA CAMERA CLEANING",
+            "PPM CAMERA CLEANING",
             "",
             `Station: *${session.stationName}*`,
             `Date: ${session.date}`,
@@ -137,7 +137,7 @@ function formatCleaningReport(session) {
         ].join("\n");
     }
     const lines = [
-        "DEWA CAMERA CLEANING",
+        "PPM CAMERA CLEANING",
         "",
         `Date: ${session.date}`,
         ...(session.preparedBy ? [`Name: ${session.preparedBy}`] : []),
@@ -190,7 +190,7 @@ async function shareCleaningReport() {
         if (navigator.share) {
             await navigator.share({
                 text: report,
-                title: "DEWA Camera Cleaning"
+                title: "PPM Camera Cleaning"
             });
         } else {
             const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(report)}`;
