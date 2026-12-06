@@ -12,7 +12,7 @@ async function setupAppUpdates() {
     const timingKey='ppm-update-timing';
     function duration(ms) { const sec=Math.max(0,Math.round(ms/1000)); return Math.floor(sec/60)+' min '+(sec%60)+' sec'; }
     function persistTiming() { try { localStorage.setItem(timingKey,JSON.stringify({started, targetVersion, activating:applying})); } catch {} }
-    try { const previous=JSON.parse(localStorage.getItem(timingKey)||'null'); if(previous?.activating && previous.targetVersion==='v35.1' && previous.started){ completed.textContent='Updated to v35.1 · Completed in '+duration(Date.now()-previous.started); completed.hidden=false; localStorage.removeItem(timingKey); } } catch {} 
+    try { const previous=JSON.parse(localStorage.getItem(timingKey)||'null'); if(previous?.activating && previous.targetVersion==='v35.2' && previous.started){ completed.textContent='Updated to v35.2 · Completed in '+duration(Date.now()-previous.started); completed.hidden=false; localStorage.removeItem(timingKey); } } catch {}
     function refreshTiming() {
         if(!started || phase==='idle') return;
         const elapsed=Date.now()-started;
@@ -33,8 +33,8 @@ async function setupAppUpdates() {
         if (percent == null) bar.removeAttribute('value'); else bar.value=percent;
     }
     function showOffer() {
-        if (offer.open || (!registration.waiting && !registration.installing && (!latestVersion || latestVersion==='v35.1'))) return;
-        getElement('updateOfferText').textContent='A new version '+(latestVersion && latestVersion!=='v35.1'?latestVersion+' ':'')+'is available. Continue working while it downloads. Restart only after saving your work.';
+        if (offer.open || (!registration.waiting && !registration.installing && (!latestVersion || latestVersion==='v35.2'))) return;
+        getElement('updateOfferText').textContent='A new version '+(latestVersion && latestVersion!=='v35.2'?latestVersion+' ':'')+'is available. Continue working while it downloads. Restart only after saving your work.';
         if (!document.querySelector('dialog[open]')) offer.showModal();
         else showToast('Update available. Open Notifications to install.');
     }
@@ -83,7 +83,7 @@ async function setupAppUpdates() {
     const offlineVerified = getElement("offlineVerified");
     const offlineRepair = getElement("offlineRepair");
     let lastStatus = null, lastRepair = null, verificationTimer;
-    try { lastRepair = JSON.parse(localStorage.getItem("ppm-last-repair-v35.1") || "null"); } catch {}
+    try { lastRepair = JSON.parse(localStorage.getItem("ppm-last-repair-v35.2") || "null"); } catch {}
     function paintLastRepair() {
         if (lastRepair) offlineRepair.textContent = "Last repair: " + lastRepair.recovered + "/" + lastRepair.missing + " files · " + (lastRepair.durationMs / 1000).toFixed(2) + " sec";
     }
@@ -104,7 +104,7 @@ async function setupAppUpdates() {
     }
     getElement("verifyOfflineFiles").onclick = () => verifyOffline();
     getElement("copyOfflineDiagnostics").onclick = async () => {
-        const report = JSON.stringify({installed:"v35.1", published:latestVersion, online:navigator.onLine, status:offlineStatus.textContent, verification:lastStatus, lastRepair}, null, 2);
+        const report = JSON.stringify({installed:"v35.2", published:latestVersion, online:navigator.onLine, status:offlineStatus.textContent, verification:lastStatus, lastRepair}, null, 2);
         try { await navigator.clipboard.writeText(report); showToast("Diagnostics copied."); }
         catch { showToast("Could not copy diagnostics."); }
     };
@@ -128,7 +128,7 @@ async function setupAppUpdates() {
         offlineVerified.textContent = "Last verified: " + new Date(data.verifiedAt || Date.now()).toLocaleTimeString();
         if (data.repair) {
             lastRepair = data.repair;
-            try { localStorage.setItem("ppm-last-repair-v35.1", JSON.stringify(lastRepair)); } catch {}
+            try { localStorage.setItem("ppm-last-repair-v35.2", JSON.stringify(lastRepair)); } catch {}
             paintLastRepair();
         }
     });
@@ -178,7 +178,7 @@ async function setupAppUpdates() {
     async function checkNow(manual = false) {
         if (!navigator.onLine) { if (manual && !registration.waiting) status.textContent = 'Offline. Connect to the internet to check for updates.'; return; }
         if(checking) return; checking=true;
-        try { const response = await fetch("./version.json?t=" + Date.now(), {cache:"no-store"}); if(response.ok){const latest=await response.json();latestVersion=latest.version;versionInfo.textContent="Installed: v35.1 · Published: "+latest.version;} } catch {}
+        try { const response = await fetch("./version.json?t=" + Date.now(), {cache:"no-store"}); if(response.ok){const latest=await response.json();latestVersion=latest.version;versionInfo.textContent="Installed: v35.2 · Published: "+latest.version;} } catch {}
         try { await registration.update(); available(); if (manual && !registration.waiting) status.textContent = registration.installing ? 'Checking and preparing update…' : 'No update ready yet.'; }
         catch { if (manual && !registration.waiting) status.textContent = 'Could not check for updates. Try again later.'; } finally { checking=false; }
     }
@@ -192,7 +192,7 @@ async function setupAppUpdates() {
             if(registration.waiting){applying=true;targetVersion=targetVersion || latestVersion;persistTiming();registration.waiting.postMessage('SKIP_WAITING');return;}
             if(registration.installing){repairStatus.textContent='Update preparing. Wait for Install update.';return;}
             const published = await response.json();
-            if (published.version !== "v35.1") {
+            if (published.version !== "v35.2") {
                 repairStatus.textContent = "New version published. Check for updates.";
                 return;
             }

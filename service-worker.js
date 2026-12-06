@@ -1,6 +1,6 @@
 /* Offline asset caching. */
 
-const CACHE_NAME = "ppm-camera-v35.1";
+const CACHE_NAME = "ppm-camera-v35.2";
 
 const APP_FILES = [
     "./",
@@ -64,7 +64,7 @@ async function repairCache() {
         const report = () => broadcast({type:"PPM_REPAIR_PROGRESS", missing:initial.missing.length, recovered, done:initial.done+recovered, total:initial.total});
         await report();
         const version = await fetch(new URL("version.json", ROOT), {cache:"no-store"});
-        if (!version.ok || (await version.json()).version !== "v35.1") return initial;
+        if (!version.ok || (await version.json()).version !== "v35.2") return initial;
         const cache = await caches.open(CACHE_NAME);
         for (const url of initial.missing) {
             try {
@@ -87,7 +87,7 @@ async function broadcast(data) {
         if (client.url.startsWith(self.registration.scope)) client.postMessage(data);
     }
 }
-let progress = {type:'PPM_PROGRESS', done:0, total:APP_FILES.length, startedAt:Date.now(), version:'v35.1'};
+let progress = {type:'PPM_PROGRESS', done:0, total:APP_FILES.length, startedAt:Date.now(), version:'v35.2'};
 self.addEventListener("install", event => {
     event.waitUntil((async () => {
         const cache = await caches.open(CACHE_NAME);
@@ -105,7 +105,7 @@ self.addEventListener("install", event => {
                 }));
             }
         } catch (error) {
-            await broadcast({type:'PPM_UPDATE_ERROR',version:'v35.1'});
+            await broadcast({type:'PPM_UPDATE_ERROR',version:'v35.2'});
             throw error;
         }
     })());
