@@ -18,18 +18,20 @@ function renderStationManager() {
                 <div class="station-manage-content">
                     <div class="station-manage-actions">
                         <button class="smallbtn" data-rename-station="${station.id}">Rename</button>
+                        <button class="smallbtn del" data-delete-all-cameras="${station.id}">Delete All Cameras</button>
                         <button class="smallbtn del" data-delete-station="${station.id}">Delete station</button>
                     </div>
                     <div class="camera-chips">
                         ${stationCameras.map((camera) => `
                             <span class="chip">
-                                <span>${escapeHtml(camera.cameraNo || camera.name)}</span>
+                                <span>${escapeHtml(camera.cameraNo || camera.name)}${camera.description ? ` — ${escapeHtml(camera.description)}` : ""}</span>
+                                <button aria-label="Edit camera description" data-edit-camera-description="${camera.id}">✎</button>
                                 <button aria-label="Remove ${escapeHtml(camera.cameraNo || camera.name)}" data-delete-camera="${camera.id}">×</button>
                             </span>
                         `).join("") || '<small class="muted">No cameras yet.</small>'}
                     </div>
                     <div class="add-camera">
-                        <input id="new-camera-${station.id}" placeholder="Camera ID (e.g. DF01)" aria-label="New camera ID">
+                        <input id="new-camera-${station.id}" placeholder="Enter camera name" aria-label="New camera ID">
                         <button class="smallbtn" data-add-camera="${station.id}">＋ Add camera</button>
                     </div>
                 </div>
@@ -75,7 +77,7 @@ function attachStationManagementEvents() {
                 (item) => item.id === stationId
             );
 
-            if (!(await appConfirm(`Delete ${station.name} and its cameras? Existing history will remain.`, "Delete station?"))) {
+            if (!(await appConfirm(`Delete ${station.name} and its ${window.ppmcamera.cameras.filter(camera => camera.stationId === stationId).length} cameras? Existing history will remain.`, "Delete station?"))) {
                 return;
             }
 
@@ -83,12 +85,46 @@ function attachStationManagementEvents() {
                 (camera) => camera.stationId === stationId
             );
 
-            for (const camera of stationCameras) {
-                await deleteRecord("cameras", camera.id);
+            try {
+                await deleteLocationInventory(stationId, true);
+            } catch (error) {
+                console.error(error);
+                return showToast("Could not delete location.");
             }
-
-            await deleteRecord("stations", stationId);
             await window.ppmcamera.refreshData();
+        };
+    });
+
+    document.querySelectorAll("[data-delete-all-cameras]").forEach((button) => {
+        button.onclick = async () => {
+            const app = window.ppmcamera;
+            const stationId = button.dataset.deleteAllCameras;
+            const station = app.stations.find(item => item.id === stationId);
+            if (!station) return;
+            const count = app.cameras.filter(camera => camera.stationId === stationId).length;
+            if (!count) return showToast("No cameras to delete.");
+            if (!(await appConfirm(`Delete all ${count} cameras in ${station.name}? The location and saved history will remain.`, "Delete all cameras?"))) return;
+            try {
+                await deleteLocationInventory(stationId);
+                await app.refreshData();
+                showToast("All cameras in this location deleted.");
+            } catch (error) {
+                console.error(error);
+                showToast("Could not delete cameras.");
+            }
+        };
+    });
+
+    document.querySelectorAll("[data-edit-camera-description]").forEach((button) => {
+        button.onclick = async () => {
+            const app = window.ppmcamera;
+            const camera = app.cameras.find(item => item.id === button.dataset.editCameraDescription);
+            if (!camera) return;
+            const description = await appPrompt("Enter camera description (optional):", camera.description || "", "Edit camera description");
+            if (description === null || description === undefined) return;
+            await saveRecord("cameras", { ...camera, description: description.trim() });
+            await app.refreshData();
+            showToast("Camera description updated.");
         };
     });
 
