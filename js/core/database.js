@@ -69,6 +69,38 @@ function createId() {
 const INVENTORY_VERSION = "ppm-camera-inventory-v5";
 const INVENTORY_MARKER = "ppm_camera_management_inventory_version";
 
+// Only repair the known legacy inventory layout; never deduplicate arbitrary imports.
+function repairLegacyCameraDuplicates(stations, cameras, sessions, inventory, marker) {
+    if (!marker || !marker.endsWith("-camera-list-2026-11-30-v5-mxf-dash-cleanup")) return [];
+    const locationNames = new Map(stations.map(station => [station.id, station.name]));
+    const bundled = new Set(inventory.map(item => JSON.stringify([item.station, item.cameraNo])));
+    const groups = new Map();
+    for (const camera of cameras) {
+        const key = JSON.stringify([camera.stationId, camera.cameraNo]);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(camera);
+    }
+    const history = JSON.stringify(sessions);
+    const removable = [];
+    for (const group of groups.values()) {
+        if (group.length !== 3) continue;
+        const first = group[0];
+        if (!bundled.has(JSON.stringify([locationNames.get(first.stationId), first.cameraNo]))) continue;
+        if (!group.every(camera =>
+            typeof camera.id === "string" &&
+            typeof camera.source === "string" && camera.source &&
+            typeof camera.description === "string" &&
+            camera.name === camera.cameraNo &&
+            Object.keys(camera).sort().join(",") === "cameraNo,description,id,name,source,stationId" &&
+            camera.source === first.source && camera.description === first.description &&
+            !history.includes(JSON.stringify(camera.id))
+        )) continue;
+        // IndexedDB getAll returns records in primary-key order. Keep the first ID.
+        removable.push(...group.slice(1).map(camera => camera.id));
+    }
+    return removable;
+}
+
 async function seedDemoData({ reset = false } = {}) {
     const marker = localStorage.getItem(INVENTORY_MARKER);
     if (!reset && marker === INVENTORY_VERSION) return;
@@ -90,16 +122,20 @@ async function seedDemoData({ reset = false } = {}) {
             try {
                 const existing = Boolean(marker !== null || stationCount.result || cameraCount.result || sessionCount.result);
                 if (!reset && existing) {
-                    const cursorRequest = cameras.openCursor();
-                    cursorRequest.onsuccess = () => {
-                        const cursor = cursorRequest.result;
-                        if (!cursor) return;
-                        const camera = cursor.value;
-                        // Imported records carry source metadata; manual records do not.
-                        if (camera.source && camera.description) {
-                            cursor.update({ ...camera, description: "" });
+                    const stationRecords = stations.getAll();
+                    const cameraRecords = cameras.getAll();
+                    const sessionRecords = sessions.getAll();
+                    sessionRecords.onsuccess = () => {
+                        try {
+                            const removable = repairLegacyCameraDuplicates(
+                                stationRecords.result, cameraRecords.result,
+                                sessionRecords.result, inventory, marker
+                            );
+                            for (const id of removable) cameras.delete(id);
+                        } catch (error) {
+                            failure = error;
+                            transaction.abort();
                         }
-                        cursor.continue();
                     };
                     return;
                 }
