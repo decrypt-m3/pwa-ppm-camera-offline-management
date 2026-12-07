@@ -66,106 +66,102 @@ function createId() {
     return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 }
 
-async function seedDemoData() {
-    const inventoryVersion = "japs-camera-list-2026-11-30-v5-mxf-dash-cleanup";
-    if (localStorage.getItem("ppm_camera_management_inventory_version") === inventoryVersion) {
-        return;
-    }
+const INVENTORY_VERSION = "ppm-camera-inventory-v5";
+const INVENTORY_MARKER = "ppm_camera_management_inventory_version";
+
+async function seedDemoData({ reset = false } = {}) {
+    const marker = localStorage.getItem(INVENTORY_MARKER);
+    if (!reset && marker === INVENTORY_VERSION) return;
 
     const inventory = window.PPMCAMERA_INVENTORY || [];
-    if (!inventory.length) {
-        throw new Error("Camera inventory file could not be loaded.");
-    }
-    function getStationGroup(camera) {
-        const cameraNo = camera.cameraNo || "";
-        const description = camera.description || "";
-        const source = camera.source || "";
-        if (/^GSF/i.test(cameraNo) || /SHOCK\s*FENCE/i.test(source) ||
-            /SHOCK\s*FENCE/i.test(description) || /^[A-Z]SF\d+/i.test(cameraNo)) {
-            return "Shock Fence";
-        }
-        if (/SEA\s*[-]?\s*SIDE|SEASIDE/i.test(description) ||
-            /SEA\s*[-]?\s*SIDE|SEASIDE/i.test(source)) {
-            return "Seaside";
-        }
-        return "";
-    }
+    await new Promise((resolve, reject) => {
+        const transaction = database.transaction(["stations", "cameras", "sessions"], "readwrite");
+        const stations = transaction.objectStore("stations");
+        const cameras = transaction.objectStore("cameras");
+        const sessions = transaction.objectStore("sessions");
+        let failure;
+        transaction.oncomplete = () => resolve();
+        transaction.onabort = () => reject(failure || transaction.error || new Error("Inventory transaction aborted."));
 
-    const existingStations = await getAll("stations");
-    const existingCameras = await getAll("cameras");
-    const stationByName = new Map(existingStations.map((station) => [station.name, station]));
-    const stationEntries = new Map();
-
-    inventory.forEach((camera) => {
-        const group = getStationGroup(camera);
-        const stationName = group || camera.station;
-        if (!stationEntries.has(stationName)) {
-            const existing = stationByName.get(stationName);
-            stationEntries.set(stationName, existing || {
-                id: createId(),
-                name: stationName
-            });
-        }
-    });
-
-    for (const station of stationEntries.values()) {
-        if (!stationByName.has(station.name)) {
-            await saveRecord("stations", station);
-            stationByName.set(station.name, station);
-        }
-    }
-
-    const cameraByInventoryKey = new Map();
-    existingCameras.forEach((camera) => {
-        const key = `${String(camera.cameraNo || camera.name).replace(/-/g, "")}::${camera.source || ""}`;
-        if (!cameraByInventoryKey.has(key)) cameraByInventoryKey.set(key, camera);
-    });
-
-    for (const item of inventory) {
-        const group = getStationGroup(item);
-        const stationName = group || item.station;
-        const station = stationEntries.get(stationName);
-        const key = `${String(item.cameraNo).replace(/-/g, "")}::${item.source || ""}`;
-        const existing = cameraByInventoryKey.get(key);
-
-        const record = {
-            ...(existing || { id: createId() }),
-            stationId: station.id,
-            name: item.cameraNo,
-            cameraNo: item.cameraNo,
-            description: item.description,
-            source: item.source
+        const stationCount = stations.count();
+        const cameraCount = cameras.count();
+        const sessionCount = sessions.count();
+        sessionCount.onsuccess = () => {
+            try {
+                const existing = Boolean(marker !== null || stationCount.result || cameraCount.result || sessionCount.result);
+                if (!reset && existing) {
+                    const cursorRequest = cameras.openCursor();
+                    cursorRequest.onsuccess = () => {
+                        const cursor = cursorRequest.result;
+                        if (!cursor) return;
+                        const camera = cursor.value;
+                        // Imported records carry source metadata; manual records do not.
+                        if (camera.source && camera.description) {
+                            cursor.update({ ...camera, description: "" });
+                        }
+                        cursor.continue();
+                    };
+                    return;
+                }
+                if (!inventory.length) throw new Error("Camera inventory file could not be loaded.");
+                if (reset) {
+                    stations.clear();
+                    cameras.clear();
+                    sessions.clear();
+                }
+                const stationIds = new Map();
+                const seen = new Set();
+                for (const item of inventory) {
+                    // Also supports the previous inventory format during development.
+                    const name = item.cameraNo;
+                    const description = item.description || "";
+                    const source = item.source || "";
+                    const stationName = /^GSF/i.test(name) || /SHOCK\s*FENCE/i.test(source) ||
+                        /SHOCK\s*FENCE/i.test(description) || /^[A-Z]SF\d+/i.test(name)
+                        ? "Shock Fence"
+                        : /SEA\s*[-]?\s*SIDE|SEASIDE/i.test(description) ||
+                          /SEA\s*[-]?\s*SIDE|SEASIDE/i.test(source) ? "Seaside" : item.station;
+                    if (!stationIds.has(stationName)) {
+                        const id = createId();
+                        stationIds.set(stationName, id);
+                        stations.add({ id, name: stationName });
+                    }
+                    const key = JSON.stringify([stationName, name]);
+                    if (seen.has(key)) continue;
+                    seen.add(key);
+                    cameras.add({
+                        id: createId(),
+                        stationId: stationIds.get(stationName),
+                        name,
+                        cameraNo: name,
+                        description: ""
+                    });
+                }
+            } catch (error) {
+                failure = error;
+                transaction.abort();
+            }
         };
-        await saveRecord("cameras", record);
-    }
-    const currentCameras = await getAll("cameras");
-    for (const camera of currentCameras) {
-        const normalizedName = String(camera.cameraNo || camera.name || "").replace(/-/g, "");
-        if (camera.cameraNo !== normalizedName || camera.name !== normalizedName) {
-            camera.cameraNo = normalizedName;
-            camera.name = normalizedName;
-            await saveRecord("cameras", camera);
-        }
-    }
+    });
+    localStorage.setItem(INVENTORY_MARKER, INVENTORY_VERSION);
+}
 
-    const historySessions = await getAll("sessions");
-    for (const session of historySessions) {
-        const normalizedNames = (session.cameraNames || []).map((name) => String(name).replace(/-/g, ""));
-        if (normalizedNames.some((name, index) => name !== session.cameraNames[index])) {
-            session.cameraNames = normalizedNames;
-            await saveRecord("sessions", session);
-        }
-    }
-    const allCamerasAfterImport = await getAll("cameras");
-    const referencedStationIds = new Set(allCamerasAfterImport.map((camera) => camera.stationId));
-    for (const oldStation of existingStations) {
-        if (/\\s-\\s(?:Shock Fence|Seaside)$/i.test(oldStation.name) &&
-            !referencedStationIds.has(oldStation.id)) {
-            await deleteRecord("stations", oldStation.id);
-        }
-    }
-
-    localStorage.setItem("ppm_camera_management_inventory_version", inventoryVersion);
+function deleteLocationInventory(stationId, removeLocation = false) {
+    return new Promise((resolve, reject) => {
+        const transaction = database.transaction(["stations", "cameras"], "readwrite");
+        transaction.oncomplete = () => resolve();
+        transaction.onabort = () => reject(transaction.error || new Error("Deletion aborted."));
+        const request = transaction.objectStore("cameras").openCursor();
+        request.onsuccess = () => {
+            const cursor = request.result;
+            if (!cursor) {
+                if (removeLocation) transaction.objectStore("stations").delete(stationId);
+                return;
+            }
+            if (cursor.value.stationId === stationId) cursor.delete();
+            cursor.continue();
+        };
+    });
 }
 
 async function exportDatabase() {
