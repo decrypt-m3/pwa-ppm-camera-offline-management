@@ -94,11 +94,12 @@ async function resetApplicationData() {
 
     if (!confirmed) return;
 
-    for (const tableName of ["stations", "cameras", "sessions"]) {
-        await clearTable(tableName);
+    try {
+        await seedDemoData({ reset: true });
+    } catch (error) {
+        console.error("Application reset failed:", error);
+        return showToast("Could not reset application data.");
     }
-
-    await seedDemoData();
     window.ppmcamera.selectedCameraIds.clear();
     await window.ppmcamera.refreshData();
     showToast("Sample data reloaded.");
