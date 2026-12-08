@@ -219,7 +219,7 @@
                     <div>
                         <p class="eyebrow">LOCAL RECORDS</p>
                         <h1>Cleaning history</h1>
-                        <p class="muted">Showing today’s saved cleaning reports by default. Change the date range to view other days.</p>
+                        <p class="muted">Review saved reports by date or location.</p>
                     
                         <button
                             class="soft dashboard-back"
@@ -231,14 +231,17 @@
                     
                     </div>
                 </div>
-                <div class="panel">
-                    <h2 class="material-heading">Saved reports</h2>
+                <div class="panel history-filter-panel">
+                    <h2 class="material-heading">Report filters</h2>
                     <div class="history-filters">
-                        <input id="historySearch" class="search" placeholder="Search station or camera…">
+                        <input id="historySearch" class="search" placeholder="Search location or camera">
                         <label>From date<input id="historyFrom" type="date"></label>
                         <label>To date<input id="historyTo" type="date"></label>
                         <button class="soft" id="clearHistoryFilters" type="button">Clear filters</button>
                     </div>
+                    </div>
+                <div class="panel history-results-panel">
+                    <h2>Saved reports</h2>
                     <p id="historyCount" class="muted history-count"></p>
                     <div id="historyList"></div>
                 </div>
@@ -249,8 +252,8 @@
                 <div class="pagehead">
                     <div>
                         <p class="eyebrow">INVENTORY</p>
-                        <h1>Manage</h1>
-                        <p class="muted">Manage your camera inventory. Add or remove cameras as needed.</p>
+                        <h1>Manage &amp; Backup</h1>
+                        <p class="muted">Manage inventory and local backups.</p>
                     
                         <button
                             class="soft dashboard-back"
@@ -262,23 +265,23 @@
                     </div>
                 </div>
                 <div class="panel manage-panel">
-                    <h2>Add station</h2>
+                    <h2>Add location</h2>
                     <div class="inlineform manage-add-form">
-                        <input id="newStation" placeholder="Station name (e.g. G Station)">
-                        <button class="primary" id="addStation">Add station</button>
+                        <input id="newStation" placeholder="Enter location name">
+                        <button class="primary" id="addStation">Add location</button>
                     </div>
                     <div class="manage-toolbar">
                         <div>
-                            <h2 class="manage-list-title">Station inventory</h2>
-                            <p class="muted">Open a station to manage its camera IDs.</p>
+                            <h2 class="manage-list-title">Location inventory</h2>
+                            <p class="muted">Select a location to manage cameras.</p>
                         </div>
-                        <input id="manageSearch" class="search" type="search" placeholder="Search station or camera…" autocomplete="off" aria-label="Search stations or cameras">
+                        <input id="manageSearch" class="search" type="search" placeholder="Search location or camera" autocomplete="off" aria-label="Search locations or cameras">
                     </div>
                     <div id="manageStations" class="manage-station-grid"></div>
                 </div>
  <h2 class="material-heading data-heading">Data management</h2><p class="muted">Back up before restoring or resetting records.</p><div class="data-columns"><div class="data-column"><h3>Backup</h3><div class="panel">
                     <h2>Export backup</h2>
-                    <p class="muted">Downloads stations, cameras and cleaning history as a JSON file.</p>
+                    <p class="muted">Export locations, cameras and history as JSON.</p>
                     <button class="primary" id="exportBackup">Download backup</button>
                 </div><div class="panel">
                     <h2>Backup cleaning history only</h2>
@@ -291,18 +294,18 @@
                     <button class="danger" id="importBackup">Restore selected backup</button>
                 </div><div class="panel">
                     <h2>Restore cleaning history only</h2>
-                    <p class="muted">Restoring a full history backup replaces only your saved cleaning history. A single-report backup (made when deleting one record) is simply added back without touching the rest. Stations and cameras remain unchanged.</p>
+                    <p class="muted">Restoring a full history backup replaces only your saved cleaning history. A single-report backup (made when deleting one record) is simply added back without touching the rest. Locations and cameras remain unchanged.</p>
                     <input type="file" id="importHistoryFile" accept=".json,application/json">
                     <button class="danger" id="importHistoryBackup">Restore cleaning history backup</button>
                 </div></div><div class="data-column"><h3>Reset</h3><div class="panel">
                     <h2>Reset cleaning history only</h2>
-                    <p class="muted">Deletes all saved cleaning history sessions on this device. Stations and cameras remain unchanged.</p>
+                    <p class="muted">Deletes all saved cleaning history sessions on this device. Locations and cameras remain unchanged.</p>
                     <button class="danger" id="resetHistoryData">Reset cleaning history</button>
                 </div><div class="panel">
                     <h2>Reset sample data</h2>
-                    <p class="muted">This removes all saved local records including cameras and stations.</p>
+                    <p class="muted">This removes all saved local records including cameras and locations.</p>
                     <button class="danger" id="resetData">Reset application data</button>
-                </div></div></div><div class="panel"><h2>App maintenance</h2><p class="muted">Refresh cached application files without deleting saved records.</p><button id="repairCache" class="soft">Repair app cache</button><p id="repairStatus" class="muted" role="status"></p></div></section><section id="analytics" class="view"><div class="pagehead"><div><p class="eyebrow">REPORTING</p><h1>Cleaning analytics</h1><p class="muted">Saved records on this device only.</p></div></div><div class="panel analytics-filters"><h2 class="material-heading">Report filters</h2><label>Period<select id="analyticsPeriod"><option value="day">Today</option><option value="week">This week</option><option value="month" selected>This month</option><option value="year">This year</option><option value="custom">Custom range</option></select></label><label>From<input type="date" id="analyticsFrom"></label><label>To<input type="date" id="analyticsTo"></label><label>Station / location<select id="analyticsStation"></select></label></div><div id="analyticsStats" class="analytics-stats"></div><div class="panel"><h2>Cleaning by station</h2><div id="analyticsRows"></div></div><div class="panel"><h2>Activity trend</h2><div id="analyticsTrend"></div></div><div class="panel"><h2>Numbered camera coverage</h2><p class="muted">Based on current inventory and selected dates. Unnumbered cameras are excluded from coverage.</p><div id="analyticsCoverage"></div></div><div class="panel"><h2>Report tools</h2><button class="primary" id="analyticsExport">Export CSV (Excel)</button> <button class="soft" id="analyticsCopy">Copy WhatsApp summary</button></div></section>
+                </div></div></div><div class="panel"><h2>App maintenance</h2><p class="muted">Refresh cached application files without deleting saved records.</p><button id="repairCache" class="soft">Repair app cache</button><p id="repairStatus" class="muted" role="status"></p></div></section><section id="analytics" class="view"><div class="pagehead"><div><p class="eyebrow">REPORTING</p><h1>Cleaning analytics</h1><p class="muted">Saved records on this device only.</p></div></div><div class="panel analytics-filters"><h2 class="material-heading">Report filters</h2><label>Period<select id="analyticsPeriod"><option value="day">Today</option><option value="week">This week</option><option value="month" selected>This month</option><option value="year">This year</option><option value="custom">Custom range</option></select></label><label>From<input type="date" id="analyticsFrom"></label><label>To<input type="date" id="analyticsTo"></label><label>Location<select id="analyticsStation"></select></label></div><div id="analyticsStats" class="analytics-stats"></div><div class="panel"><h2>Cleaning by location</h2><div id="analyticsRows"></div></div><div class="panel"><h2>Activity trend</h2><div id="analyticsTrend"></div></div><div class="panel"><h2>Numbered camera coverage</h2><p class="muted">Based on current inventory and selected dates. Unnumbered cameras are excluded from coverage.</p><div id="analyticsCoverage"></div></div><div class="panel"><h2>Report tools</h2><button class="primary" id="analyticsExport">Export CSV (Excel)</button> <button class="soft" id="analyticsCopy">Copy WhatsApp summary</button></div></section>
 
             <footer class="mobile-footer">
                 Your records stay on this device. No account or internet database.
