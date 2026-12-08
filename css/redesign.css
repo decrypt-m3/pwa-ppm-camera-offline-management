@@ -412,3 +412,15 @@ body:has(dialog[open]) #clean :is(#saveReport, .dashboard-back) { visibility: hi
 #clean #undoSelection:disabled { opacity: .45; cursor: default; }
 
 #clean .required-mark { color: #c62828; font-weight: 700; }
+
+#clean .team-entry { display: flex; justify-content: flex-end; margin: 0 0 10px; }
+#openMyTeam { min-height: 44px; color: #245583; }
+#myTeamDialog { width: min(92vw, 460px); max-height: 80dvh; padding: 0; border: 0; border-radius: 14px; color: #17243a; background: white; }
+#myTeamDialog::backdrop { background: rgb(15 23 42 / 60%); }
+.team-dialog-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #245583; color: white; }
+.team-dialog-header h2 { margin: 0; font-size: 18px; }
+.team-dialog-body { padding: 16px; max-height: 55dvh; overflow-y: auto; }
+.team-dialog-body h3 { font-size: 14px; margin: 14px 0 8px; }
+#teamMembers { background: #f1f5f9; padding: 12px; border-radius: 8px; font-size: 13px; }
+.team-dialog-footer { padding: 12px 16px; border-top: 1px solid #dce4ee; }
+.team-dialog-footer button { width: 100%; min-height: 44px; }
