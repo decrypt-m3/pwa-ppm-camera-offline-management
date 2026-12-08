@@ -86,7 +86,7 @@
                     <div>
                         <p class="eyebrow">FIELD CHECKLIST</p>
                         <h1>Cleaning checklist</h1>
-                        <p class="muted">Select one or more stations and tick the cameras you cleaned. Search by camera number or location.</p>
+                        <p class="muted">Select locations and record cleaned cameras.</p>
                     
                         <button
                             class="soft dashboard-back"
@@ -118,18 +118,15 @@
                                 <time id="cleanTime" class="current-clean-time" aria-label="Current time">--:--</time>
                             </div>
                         </div>
-                        <label class="cleaner-name-field" for="cleanerName">
-                            <span class="meta-caption">Cleaned by <span class="optional">(optional)</span></span>
-                            <input id="cleanerName" type="text" maxlength="80" placeholder="Enter cleaner's name" autocomplete="name">
-                        </label>
+                        
                     </div>
 
                     
-                    <span class="field-label">Stations <small>(tap one or more to combine)</small></span>
+                    <span class="field-label">Locations <small>(select one or more)</small></span>
                     <div id="stationPicker" class="station-picker"></div>
 
-                    <div class="toolbar">
-                        <input id="cameraSearch" class="search camera-search" type="search" autocomplete="off" placeholder="⌕  SEARCH CAMERA NAME / NUMBER…">
+                    <div class="toolbar checklist-search"><label for="cameraSearch">Camera Search</label>
+                        <input id="cameraSearch" class="search camera-search" type="search" autocomplete="off" placeholder="Enter camera name">
                     </div>
                     <div class="checklist-control-row">
                         <div class="selection-tools">
@@ -148,7 +145,7 @@
                     <div id="cameraCarousel" class="camera-carousel">
                         <button type="button" id="cameraPrev" class="carousel-arrow left" aria-label="Scroll cameras left">‹</button>
                         <div id="cameraGrid" class="camera-grid">
-                            <div class="empty">Choose one or more stations to see their cameras.</div>
+                            <div class="empty">Choose one or more locations to see their cameras.</div>
                         </div>
                         <button type="button" id="cameraNext" class="carousel-arrow right" aria-label="Scroll cameras right">›</button>
                     </div>
@@ -179,6 +176,10 @@
                         <div id="noNumList" class="nonumber-list"></div>
                     </div>
 
+                    <div class="checklist-cleaner"><label class="cleaner-name-field" for="cleanerName">
+                            <span class="meta-caption">Cleaned by <span class="optional">(optional)</span></span>
+                            <input id="cleanerName" type="text" maxlength="80" placeholder="Enter cleaner's name" autocomplete="name">
+                        </label></div>
                     <div class="reportbar">
                         <div>
                             <b id="reportSummary">No cameras selected</b>
