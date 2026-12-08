@@ -74,7 +74,7 @@
                 </section>
                 <div class="panel dash-start"><div class="panelhead"><h2>Start cleaning</h2></div><button class="primary dash-start-button" data-go="clean">＋ New cleaning session</button><div id="stationTiles" class="station-grid"></div></div>
                 <div class="dash-grid">
-                    <div class="panel dash-trend"><div class="panelhead"><h2>Weekly cleaning activity</h2><button class="textbtn" data-go="analytics">Analytics →</button></div><div id="dashTrend" class="dash-chart"></div><p class="muted">Saved cleaning occurrences · Monday to Sunday</p></div>
+                    <div class="panel dash-trend"><div class="panelhead"><h2>Weekly cleaning activity</h2><button class="textbtn" data-go="analytics">Analytics →</button></div><div id="dashTrend" class="dash-chart"></div><p class="muted">Saved cleaning occurrences · Monday to Friday</p></div>
                     <div class="panel dash-progress"><div class="panelhead"><h2>Station progress</h2></div><p class="muted">Unique registered cameras cleaned this month</p><div id="dashProgress"></div></div>
                     <div class="panel dash-activity"><div class="panelhead"><h2>Recent activity</h2><button class="textbtn" data-go="history">History →</button></div><div id="recent" class="dash-recent"></div></div>
                 </div>
@@ -89,11 +89,11 @@
                         <p class="muted">Select locations and record cleaned cameras.</p>
                     
                         <button
-                            class="soft dashboard-back"
+                            class="soft dashboard-back" aria-label="Back to Dashboard" title="Back to Dashboard"
                             type="button"
                             data-go="dashboard"
                         >
-                            ← Back to Dashboard
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-7 9 7M5 9v12h14V9M9 21v-8h6v8"/></svg>
                         </button>
                     </div>
                 </div>
@@ -133,7 +133,7 @@
                             <button class="soft" id="selectAll" type="button">Select all</button>
                             <button class="soft" id="clearAll" type="button">Clear</button>
                         </div>
-                        <button class="soft save-button" id="saveReport" type="button">Save to history</button>
+                        <button class="soft save-button" id="saveReport" type="button" aria-label="Save to history" title="Save to history"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3zM7 3v7h10V3M7 21v-7h10v7"/></svg></button>
                     </div>
 
                     <div class="selectionline">
