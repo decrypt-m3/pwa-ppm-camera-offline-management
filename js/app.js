@@ -124,7 +124,8 @@ function connectChecklistButtons() {
     setupNoNumberCameras();
     getElement("selectAll").addEventListener("click", selectAllVisibleCameras);
     getElement("clearAll").addEventListener("click", clearCameraSelection);
-    getElement("generate").addEventListener("click", generateCleaningReport);
+    getElement("undoSelection").addEventListener("click", undoChecklistSelection);
+    getElement("generate").addEventListener("click", () => generateCleaningReport());
 }
 
 function connectReportButtons() {
