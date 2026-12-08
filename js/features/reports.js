@@ -81,7 +81,7 @@ function generateCleaningReport(showPreview = true, warn = true) {
         return;
     }
     if (!typedName) {
-        if (warn) showAppDialog({title: "Cleaner Name Required", message: "Enter your name before generating or saving a report.", buttons: [{label: "OK", value: true, className: "primary"}]}).then(() => getElement("cleanerName").focus());
+        if (warn) showAppDialog({title: "Enter your name", message: "", buttons: [{label: "OK", value: true, className: "primary"}]}).then(() => getElement("cleanerName").focus());
         return;
     }
     const editing = app.editingSession;
