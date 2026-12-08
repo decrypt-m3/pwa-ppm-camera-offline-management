@@ -181,3 +181,93 @@ body, main { background: var(--background); }
 #updateDialog .offline-actions button { width: 100%; margin: 0; }
 #updateDialog .update-section { padding-block: 10px; }
 #updateDialog p { font-size: 13px; }
+
+/* Shared layout foundation: keep existing controls and data bindings intact. */
+:root {
+    --ppm-canvas: #263445;
+    --ppm-shell: #18232f;
+    --ppm-card: #ffffff;
+    --ppm-card-shadow: 0 4px 14px rgb(0 0 0 / 18%);
+    --ppm-card-radius: 12px;
+    --ppm-page-description: 12px;
+}
+
+body, main {
+    background: var(--ppm-canvas);
+}
+
+#appHeader.topbar {
+    background: var(--ppm-shell);
+}
+
+#dashboard { --ppm-page-color: #245583; }
+#clean { --ppm-page-color: #216c57; }
+#history { --ppm-page-color: #67518d; }
+#analytics { --ppm-page-color: #325f86; }
+#manage { --ppm-page-color: #795e36; }
+
+.view > .pagehead {
+    background: var(--ppm-page-color, #245583);
+    margin-top: 0;
+    margin-bottom: 16px;
+    padding-block: 14px;
+}
+
+.view > .pagehead h1 {
+    font-size: clamp(19px, 3vw, 26px);
+    line-height: 1.25;
+    margin-bottom: 4px;
+}
+
+.view > .pagehead .muted {
+    font-size: var(--ppm-page-description);
+    line-height: 1.5;
+    color: #fff;
+}
+
+.view > .pagehead .eyebrow {
+    font-size: 10px;
+    margin-bottom: 4px;
+}
+
+.view .panel,
+#dashboard .stats-panel {
+    background: var(--ppm-card);
+    border-radius: var(--ppm-card-radius);
+    box-shadow: var(--ppm-card-shadow);
+}
+
+.mobile-footer, .mobile-footer .app-signature {
+    color: #dce8f5;
+}
+
+@media (min-width: 801px) {
+    .layout .sidebar {
+        background: var(--ppm-shell);
+        border-color: #39495b;
+    }
+
+    .sidebar .nav { color: #dbe5f5; }
+    .sidebar .nav.active { background: #245583; color: #fff; }
+    .sidebar .side-note { color: #c4d4e5; }
+}
+
+@media (max-width: 800px) {
+    .mobile-nav {
+        background: var(--ppm-shell);
+        border-color: #39495b;
+    }
+
+    .mobile-nav button { color: #c4d4e5; }
+    .mobile-nav button.active {
+        background: #29435d;
+        color: #fff;
+    }
+
+    .view > .pagehead { padding-block: 12px; }
+}
+
+:is(.mobile-nav button, .sidebar .nav):focus-visible {
+    outline: 2px solid #91c6ff;
+    outline-offset: -3px;
+}
