@@ -122,6 +122,9 @@
                     </div>
 
                     
+                    <div class="team-entry">
+                        <button class="soft" id="openMyTeam" type="button" aria-haspopup="dialog">My Team</button>
+                    </div>
                     <span class="field-label">Locations <small>(select one or more)</small></span>
                     <div id="stationPicker" class="station-picker"></div>
 
@@ -318,6 +321,22 @@
 
     
 
+    <dialog id="myTeamDialog" class="team-dialog" aria-labelledby="myTeamTitle">
+        <header class="team-dialog-header">
+            <h2 id="myTeamTitle">My Team</h2>
+            <button id="closeMyTeam" class="soft" type="button" aria-label="Close My Team">×</button>
+        </header>
+        <div class="team-dialog-body">
+            <label for="teamDate">Cleaning date</label>
+            <input id="teamDate" type="date" readonly>
+            <h3>Staff members</h3>
+            <div id="teamMembers" role="status">Team synchronization is not configured yet.</div>
+            <p class="muted">Your current cleaning selection stays unchanged.</p>
+        </div>
+        <form method="dialog" class="team-dialog-footer">
+            <button class="primary" type="submit">Done</button>
+        </form>
+    </dialog>
     <dialog id="adminLoginDialog" class="auth-dialog">
 
     <form id="adminLoginForm">
