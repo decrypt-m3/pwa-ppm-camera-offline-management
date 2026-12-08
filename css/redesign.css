@@ -314,3 +314,54 @@ body, main {
     #dashboard .notification-banner { padding: 10px; gap: 8px; margin-bottom: 10px; }
     #dashboard .notification-banner p { font-size: 12px; }
 }
+
+/* Compact checklist layout; existing event bindings remain unchanged. */
+#clean .checklist-meta-top {
+    display: block;
+    max-width: none;
+    margin: 4px 0 12px;
+}
+#clean .cleaning-date-line { gap: 6px; }
+#clean .cleaning-date-line .meta-caption { font-size: 12px; }
+#clean #stationPicker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: 168px;
+    gap: 5px;
+    margin-bottom: 12px;
+}
+#clean #stationPicker .station-chip {
+    min-height: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+#clean #stationPicker small { white-space: normal; }
+#clean .checklist-search {
+    display: grid;
+    gap: 6px;
+    padding: 12px;
+    margin: 10px 0;
+    background: #e5effa;
+    border: 1px solid #b9d0ea;
+    border-radius: 10px;
+}
+#clean .checklist-search label {
+    font-size: 14px;
+    font-weight: 700;
+    color: #245583;
+}
+#clean .checklist-search input { width: 100%; max-width: none; }
+#clean .selectionline { padding-block: 8px; }
+#clean #cameraGrid .camera { min-height: 44px; padding: 7px 9px; }
+#clean .nonumber-box {
+    margin-top: 12px;
+    padding: 10px;
+    border: 1px solid #c9d5ea;
+}
+#clean .nonumber-head small { font-size: 12px; }
+#clean .checklist-cleaner { margin-top: 14px; }
+#clean .checklist-cleaner label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
+#clean .checklist-cleaner input { width: 100%; }
+#clean .reportbar { margin-top: 12px; padding-top: 12px; }
+@media (min-width: 801px) {
+    #clean #stationPicker { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+}
