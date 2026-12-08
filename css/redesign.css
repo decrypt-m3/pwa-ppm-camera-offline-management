@@ -410,3 +410,5 @@ body:has(dialog[open]) #clean :is(#saveReport, .dashboard-back) { visibility: hi
 #clean .selection-tools { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 #clean .selection-tools button { padding: 6px 3px; font-size: 12px; min-height: 44px; }
 #clean #undoSelection:disabled { opacity: .45; cursor: default; }
+
+#clean .required-mark { color: #c62828; font-weight: 700; }
