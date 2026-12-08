@@ -127,7 +127,7 @@ function formatCleaningReport(session) {
             "",
             `Station: *${session.stationName}*`,
             `Date: ${session.date}`,
-            ...(session.preparedBy ? [`Name: ${session.preparedBy}`] : []),
+
             "",
             "Cleaned Cameras:",
             ...groups[0].cameraNames,
@@ -140,7 +140,7 @@ function formatCleaningReport(session) {
         "PPM CAMERA CLEANING",
         "",
         `Date: ${session.date}`,
-        ...(session.preparedBy ? [`Name: ${session.preparedBy}`] : []),
+
         ""
     ];
 
