@@ -365,3 +365,44 @@ body, main {
 @media (min-width: 801px) {
     #clean #stationPicker { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 }
+
+/* Weekday location breakdown and independently scrollable analytics results. */
+#dashboard .dash-chart { height: auto; min-height: 145px; align-items: stretch; gap: 5px; }
+#dashboard .dash-track { flex: none; height: 100px; }
+#dashboard .dash-day-locations {
+    list-style: none; margin: 0; padding: 4px; width: 100%;
+    max-height: 100px; overflow: auto; font-size: 11px;
+    overflow-wrap: anywhere; text-align: center;
+}
+#analytics :is(#analyticsRows, #analyticsTrend, #analyticsCoverage) {
+    max-height: min(48vh, 380px);
+    overflow-y: auto;
+    padding-right: 5px;
+    scrollbar-width: thin;
+}
+#clean #saveReport, #clean .dashboard-back {
+    position: fixed; display: grid; place-items: center;
+    border-radius: 50% !important; padding: 0; margin: 0;
+    z-index: 8; box-shadow: 0 4px 14px #0004;
+}
+#clean #saveReport {
+    width: 56px; height: 56px; min-height: 56px;
+    right: 12px; top: 50%; transform: translateY(-50%);
+}
+#clean .dashboard-back {
+    width: 48px; height: 48px; min-height: 48px;
+    left: 12px; bottom: 20px; background: #245583; color: white;
+}
+body:has(#clean.active) #scrollTopButton { display: none !important; }
+body:has(dialog[open]) #clean :is(#saveReport, .dashboard-back) { visibility: hidden; }
+@media (max-width: 800px) {
+    #clean.active { padding-right: 62px; padding-bottom: 58px; }
+    #clean > .pagehead { width: calc(100% + 2 * var(--page-gutter) + 62px); }
+    #clean .dashboard-back { bottom: calc(84px + env(safe-area-inset-bottom)); }
+    body:has(#clean :is(input:not([type=checkbox]):not([readonly]), textarea):focus) #clean :is(#saveReport, .dashboard-back) { visibility: hidden; }
+    #dashboard .dash-track { height: 75px; }
+}
+@media (min-width: 801px) {
+    #clean.active { padding-right: 56px; padding-bottom: 58px; }
+    #clean > .pagehead { width: calc(100% + 2 * var(--page-gutter) + 56px); }
+}
