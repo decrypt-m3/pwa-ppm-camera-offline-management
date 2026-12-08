@@ -406,3 +406,7 @@ body:has(dialog[open]) #clean :is(#saveReport, .dashboard-back) { visibility: hi
     #clean.active { padding-right: 56px; padding-bottom: 58px; }
     #clean > .pagehead { width: calc(100% + 2 * var(--page-gutter) + 56px); }
 }
+
+#clean .selection-tools { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+#clean .selection-tools button { padding: 6px 3px; font-size: 12px; min-height: 44px; }
+#clean #undoSelection:disabled { opacity: .45; cursor: default; }
