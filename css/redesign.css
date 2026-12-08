@@ -424,3 +424,40 @@ body:has(dialog[open]) #clean :is(#saveReport, .dashboard-back) { visibility: hi
 #teamMembers { background: #f1f5f9; padding: 12px; border-radius: 8px; font-size: 13px; }
 .team-dialog-footer { padding: 12px 16px; border-top: 1px solid #dce4ee; }
 .team-dialog-footer button { width: 100%; min-height: 44px; }
+
+/* Compact remaining page layouts; preserve existing controls and data handlers. */
+#history .history-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+#history #historySearch, #history #clearHistoryFilters { grid-column: 1/-1; width: 100%; }
+#history .history-filters label { display: grid; gap: 4px; min-width: 0; font-size: 12px; }
+#history .history-filters input { width: 100%; min-width: 0; }
+#historyList .history-item { border: 1px solid #dce4ef; border-radius: 10px; background: white; margin-bottom: 8px; padding: 10px; }
+#historyList .history-date-heading { background: #67518d; color: white; padding: 8px 10px; border-radius: 6px; font-size: 13px; }
+#historyList .history-actions { grid-template-columns: repeat(3,minmax(0,1fr)); }
+#historyList .history-actions .tag { grid-column: 1/-1; }
+#historyList .history-actions .history-delete { grid-column: auto; justify-self: stretch; }
+#historyList .history-actions .smallbtn { min-height: 44px; padding: 6px; }
+#historyList .history-camera-list { max-height: 150px; }
+#analytics .analytics-stats { gap: 8px; }
+#analytics .analytics-stats .panel { padding: 12px; }
+#analytics .analytics-stats .panel small { font-size: 12px; }
+#analytics .analytics-stats .panel h2 { margin: 5px 0 0; font-size: 23px; }
+#analytics .analytics-filters { gap: 8px; }
+#analytics .analytics-filters label { font-size: 12px; }
+#analytics .analytics-bar { padding: 9px 0; font-size: 13px; }
+#manage .manage-toolbar { display: grid; gap: 8px; }
+#manage .manage-toolbar input { width: 100%; max-width: none; }
+#manage .data-columns { gap: 10px; align-items: start; }
+#manage .data-column .panel { margin: 0 0 10px; }
+#manage .data-column .panel > h2:first-child { font-size: 14px; padding-block: 10px; margin-bottom: 10px; }
+#manage .data-column .muted { font-size: 12px; line-height: 1.5; }
+#manage .data-column button { min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
+#manage .data-column input[type=file] { font-size: 12px; }
+@media (max-width: 800px) {
+    #manage .data-columns { grid-template-columns: 1fr; }
+    #history .history-filters { gap: 6px; }
+}
+@media (min-width: 801px) {
+    #history .history-filters { grid-template-columns: 2fr 1fr 1fr auto; align-items: end; }
+    #history #historySearch, #history #clearHistoryFilters { grid-column: auto; }
+    #manage .data-columns { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
