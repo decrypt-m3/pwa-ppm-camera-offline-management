@@ -1,5 +1,49 @@
 /* Cleaning checklist interactions. */
 
+
+const checklistUndoStack = [];
+function updateChecklistUndoButton() {
+    const button = getElement("undoSelection");
+    if (button) button.disabled = !checklistUndoStack.length;
+}
+function clearChecklistUndo() {
+    checklistUndoStack.length = 0;
+    updateChecklistUndoButton();
+}
+function rememberChecklistSelection() {
+    const app = window.ppmcamera;
+    checklistUndoStack.push({
+        editingId: app.editingSession?.id || null,
+        stations: [...app.selectedStationIds],
+        cameras: [...app.selectedCameraIds],
+        unnumbered: app.unnumbered.map(row => ({...row})),
+        keep: app.editingSession ? JSON.parse(JSON.stringify(app.editingSession.keep)) : null
+    });
+    if (checklistUndoStack.length > 20) checklistUndoStack.shift();
+    updateChecklistUndoButton();
+}
+function undoChecklistSelection() {
+    const app = window.ppmcamera;
+    const snapshot = checklistUndoStack.pop();
+    if (!snapshot) return;
+    if (snapshot.editingId !== (app.editingSession?.id || null)) {
+        clearChecklistUndo();
+        return;
+    }
+    const validStations = new Set(app.stations.map(row => row.id));
+    const validCameras = new Set(app.cameras.map(row => row.id));
+    app.selectedStationIds.clear();
+    snapshot.stations.filter(id => validStations.has(id)).forEach(id => app.selectedStationIds.add(id));
+    app.selectedCameraIds.clear();
+    snapshot.cameras.filter(id => validCameras.has(id)).forEach(id => app.selectedCameraIds.add(id));
+    app.unnumbered = snapshot.unnumbered;
+    if (app.editingSession) app.editingSession.keep = snapshot.keep;
+    renderStationPicker();
+    renderCameraChecklist();
+    refreshOpenReportPreview();
+    updateChecklistUndoButton();
+}
+
 const CAMERA_ROWS_PER_COLUMN = 5;
 const NO_NUMBER_LOCATIONS = [
     "Seaside", "Seaside Road", "MxF", "Shock Fence", "Front Fence", "Desal",
@@ -46,6 +90,7 @@ function renderStationPicker() {
 function toggleStation(stationId) {
     const app = window.ppmcamera;
 
+    rememberChecklistSelection();
     if (app.selectedStationIds.has(stationId)) {
         app.selectedStationIds.delete(stationId);
         app.cameras
@@ -174,6 +219,7 @@ function renderCameraChecklist() {
 
     document.querySelectorAll("[data-camera]").forEach((checkbox) => {
         checkbox.onchange = () => {
+            rememberChecklistSelection();
             if (checkbox.checked) app.selectedCameraIds.add(checkbox.dataset.camera);
             else app.selectedCameraIds.delete(checkbox.dataset.camera);
             renderCameraChecklist();
@@ -186,6 +232,7 @@ function renderCameraChecklist() {
             const name = decodeURIComponent(checkbox.dataset.keptName);
             const entry = (app.editingSession?.keep || []).find((item) => item.stationId === checkbox.dataset.keptStation);
             if (!entry) return;
+            rememberChecklistSelection();
             entry.removed = entry.removed || [];
             if (checkbox.checked) {
                 entry.removed = entry.removed.filter((item) => item !== name);
@@ -230,6 +277,9 @@ function selectAllVisibleCameras() {
     const app = window.ppmcamera;
     const searchText = getElement("cameraSearch").value.trim().toLowerCase();
 
+    const hasNew = app.cameras.some(camera => app.selectedStationIds.has(camera.stationId) && cameraMatchesSearch(camera, searchText) && !app.selectedCameraIds.has(camera.id));
+    if (!hasNew) return;
+    rememberChecklistSelection();
     getSelectedStations().forEach((station) => {
         app.cameras
             .filter((camera) =>
@@ -244,6 +294,8 @@ function selectAllVisibleCameras() {
 }
 
 function clearCameraSelection() {
+    if (!window.ppmcamera.selectedCameraIds.size && !window.ppmcamera.unnumbered.length) return;
+    rememberChecklistSelection();
     window.ppmcamera.selectedCameraIds.clear();
     window.ppmcamera.unnumbered = [];
     renderCameraChecklist();
@@ -270,6 +322,8 @@ function addNoNumberCameras(location, count) {
     const existing = app.unnumbered.find(
         (row) => normalizeLocation(row.location) === normalizeLocation(cleanName)
     );
+    if (existing?.count === 999) return;
+    rememberChecklistSelection();
     if (existing) existing.count = Math.min(999, existing.count + amount);   // merge
     else app.unnumbered.push({ location: cleanName, count: Math.min(999, amount) });
 
@@ -282,7 +336,8 @@ function changeNoNumberCount(location, change) {
     const row = app.unnumbered.find(
         (item) => normalizeLocation(item.location) === normalizeLocation(location)
     );
-    if (!row) return;
+    if (!row || (row.count === 999 && change > 0)) return;
+    rememberChecklistSelection();
 
     row.count = Math.min(999, row.count + change);
     if (row.count < 1) {
@@ -378,6 +433,7 @@ function renderSelectedEditCameras() {
     list.querySelectorAll(".edit-station-scroll").forEach(el => { el.scrollLeft = offsets.get(el.dataset.station) || 0; });
     list.scrollTop = verticalOffset;
     list.querySelectorAll("[data-remove-selected]").forEach(button => button.onclick = () => {
+        rememberChecklistSelection();
         rows[Number(button.dataset.removeSelected)].remove();
         renderCameraChecklist();
         refreshOpenReportPreview();
