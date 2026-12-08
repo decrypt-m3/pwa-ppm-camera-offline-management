@@ -68,24 +68,24 @@ function buildReportGroups() {
     return groups;
 }
 
-function generateCleaningReport(showPreview = true) {
+function generateCleaningReport(showPreview = true, warn = true) {
     const app = window.ppmcamera;
     app.currentReport = null;
 
     const unnumbered = app.unnumbered.map((row) => ({ location: row.location, count: row.count }));
 
-    if (getSelectedStations().length === 0 && unnumbered.length === 0) {
-        return showToast("Please choose at least one station.");
+    const groups = buildReportGroups().filter(group => group.cameraNames.length);
+    const typedName = getElement("cleanerName").value.trim();
+    if (!groups.length && !unnumbered.some(row => row.count > 0)) {
+        if (warn) showAppDialog({title: "No Camera Selected", message: "Select at least one cleaned camera or add cameras without a number.", buttons: [{label: "OK", value: true, className: "primary"}]});
+        return;
     }
-
-    const groups = buildReportGroups();
-    if (groups.length === 0 && unnumbered.length === 0) {
-        return showToast("Select at least one cleaned camera.");
+    if (!typedName) {
+        if (warn) showAppDialog({title: "Cleaner Name Required", message: "Enter your name before generating or saving a report.", buttons: [{label: "OK", value: true, className: "primary"}]}).then(() => getElement("cleanerName").focus());
+        return;
     }
-
     const editing = app.editingSession;
     const reportDate = getElement("cleanDate").value || getTodayDate();
-    const typedName = getElement("cleanerName").value.trim();
     const reportGroups = groups;
 
     app.currentReport = {
@@ -297,6 +297,7 @@ async function saveCleaningReport() {
         }
     }
 
+    clearChecklistUndo();
     app.currentReport = recordToSave;
     if (editing) {
         exitEditMode();
@@ -313,7 +314,7 @@ function refreshOpenReportPreview() {
     const panel = getElement("reportPanel");
     if (!panel || panel.classList.contains("hidden")) return;
 
-    generateCleaningReport(false);
+    generateCleaningReport(false, false);
     if (window.ppmcamera.currentReport) {
         getElement("reportText").value = formatCleaningReport(window.ppmcamera.currentReport);
         panel.classList.remove("hidden");
@@ -324,6 +325,7 @@ function refreshOpenReportPreview() {
 function exitEditMode() {
     const app = window.ppmcamera;
 
+    clearChecklistUndo();
     app.editingSession = null;
     app.currentReport = null;
     app.selectedStationIds.clear();
