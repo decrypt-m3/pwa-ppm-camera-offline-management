@@ -267,6 +267,15 @@ function updateCameraArrows() {
 }
 
 function setupCameraCarousel() {
+    const teamDialog = getElement("myTeamDialog");
+    getElement("openMyTeam").addEventListener("click", () => {
+        getElement("teamDate").value = getElement("cleanDate").value || getTodayDate();
+        if (!teamDialog.open) teamDialog.showModal();
+    });
+    getElement("closeMyTeam").addEventListener("click", () => teamDialog.close());
+    teamDialog.addEventListener("click", event => {
+        if (event.target === teamDialog) teamDialog.close();
+    });
     getElement("cameraPrev").addEventListener("click", () => scrollCameraRow(-1));
     getElement("cameraNext").addEventListener("click", () => scrollCameraRow(1));
     getElement("cameraGrid").addEventListener("scroll", updateCameraArrows, { passive: true });
