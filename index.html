@@ -132,6 +132,7 @@
                         <div class="selection-tools">
                             <button class="soft" id="selectAll" type="button">Select all</button>
                             <button class="soft" id="clearAll" type="button">Clear</button>
+                            <button class="soft" id="undoSelection" type="button" disabled>↶ Undo</button>
                         </div>
                         <button class="soft save-button" id="saveReport" type="button" aria-label="Save to history" title="Save to history"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3zM7 3v7h10V3M7 21v-7h10v7"/></svg></button>
                     </div>
@@ -177,8 +178,8 @@
                     </div>
 
                     <div class="checklist-cleaner"><label class="cleaner-name-field" for="cleanerName">
-                            <span class="meta-caption">Cleaned by <span class="optional">(optional)</span></span>
-                            <input id="cleanerName" type="text" maxlength="80" placeholder="Enter cleaner's name" autocomplete="name">
+                            <span class="meta-caption">Cleaned by <span class="optional">(required)</span></span>
+                            <input id="cleanerName" required type="text" maxlength="80" placeholder="Enter cleaner's name" autocomplete="name">
                         </label></div>
                     <div class="reportbar">
                         <div>
