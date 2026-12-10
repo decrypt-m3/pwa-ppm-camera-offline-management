@@ -54,6 +54,7 @@ function renderHistory() {
     getElement("historyList").innerHTML = [...sessionsByDate.entries()].map(([date, sessions]) => `
         <section class="history-date-group">
             <h3 class="history-date-heading">${escapeHtml(date)}</h3>
+            ${app.sessions.filter(row => row.date === date).length > 1 ? `<button class="primary legacy-merge-button" type="button" data-consolidate-date="${escapeHtml(date)}">Merge ${app.sessions.filter(row => row.date === date).length} saved reports</button>` : ""}
             <div class="history-date-records">
                 ${sessions.map((session) => `
                     <div class="history-item">
@@ -75,6 +76,15 @@ function renderHistory() {
         </section>
     `).join("") || '<div class="empty">No matching cleaning history.</div>';
 
+    if (localStorage.getItem(historyRecoveryKey)) {
+        const recovery = document.createElement("button");
+        recovery.type = "button";
+        recovery.className = "smallbtn";
+        recovery.textContent = "Download pre-merge recovery backup";
+        recovery.onclick = downloadMigrationRecovery;
+        getElement("historyList").prepend(recovery);
+    }
+    document.querySelectorAll("[data-consolidate-date]").forEach(button => button.onclick = () => consolidateHistoryDate(button.dataset.consolidateDate));
     document.querySelectorAll("[data-copy-cameras]").forEach(button => {
         button.onclick = async () => {
             const session = app.sessions.find(item => item.id === button.dataset.copyCameras);
@@ -110,10 +120,12 @@ function clearHistoryFilters() {
 }
 
 
-function startEditingSession(sessionId) {
+async function startEditingSession(sessionId) {
     const app = window.ppmcamera;
     const session = app.sessions.find((item) => item.id === sessionId);
-    if (!session) return;
+    if (!session || reportSaveInProgress) return;
+    if (app.sessions.filter(row => row.date === session.date).length > 1) { await consolidateHistoryDate(session.date); return; }
+    if ((app.editingSession || app.selectedCameraIds.size || app.unnumbered.length) && !await appConfirm("Replace the current unsaved checklist?", "Open saved report?")) return;
 
     app.selectedStationIds.clear();
     app.selectedCameraIds.clear();
@@ -158,11 +170,13 @@ function startEditingSession(sessionId) {
     app.currentReport = null;
 
     getElement("cleanDate").value = session.date;
-    getElement("cleanerName").value = session.preparedBy || "";
+
     getElement("cameraSearch").value = "";
     getElement("reportPanel").classList.add("hidden");
 
     navigateTo("clean");
+    updateChecklistClock();
+    requestAnimationFrame(() => requestAnimationFrame(() => getElement("editBanner").scrollIntoView({behavior:"smooth",block:"start"})));
 }
 
 async function deleteSession(sessionId) {

@@ -21,14 +21,15 @@ function renderDashboard() {
     getElement('dashTrend').innerHTML=week.map((n,i)=>{
         const locations=new Map();
         for(const e of entries.filter(e=>e.date===days[i] && e.date<=today)){
-            const key=e.name===null ? "__unnumbered__" : analyticsKey(e.station);
-            const row=locations.get(key)||{label:e.name===null ? "No number" : e.station,count:0};
+            const key=analyticsKey(e.station);
+            const row=locations.get(key)||{label:e.station,count:0};
             row.count+=e.count;
             locations.set(key,row);
         }
         const detail=[...locations.values()].sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label))
             .map(r=>`<li>${escapeHtml(r.label)}: <b>${r.count}</b></li>`).join('');
-        return `<div class="dash-day"><b>${n}</b><div class="dash-track"><div style="height:${n/peak*100}%"></div></div><small>${['Mon','Tue','Wed','Thu','Fri'][i]}</small><ul class="dash-day-locations">${detail||'<li>—</li>'}</ul></div>`;
+        const dateLabel = new Date(days[i]+'T12:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short'});
+        return `<details class="weekly-day${days[i]===today?' weekly-today':''}"><summary class="weekly-row"><span class="weekly-label"><b>${['Mon','Tue','Wed','Thu','Fri'][i]}</b><small>${dateLabel}</small></span><span class="weekly-track" aria-hidden="true"><span style="width:${n/peak*100}%"></span></span><b class="weekly-count">${n}</b><span class="weekly-chevron" aria-hidden="true">⌄</span></summary><ul class="weekly-locations">${detail||'<li>No saved activity</li>'}</ul></details>`;
     }).join('');
     getElement('dashProgress').innerHTML=rows.map(r=>`<div class="dash-progress-row"><div><b>${escapeHtml(r.s.name)}</b><span>${r.done}/${r.total} · ${r.total?Math.round(r.done/r.total*100):0}%</span></div><progress max="${r.total||1}" value="${r.done}"></progress></div>`).join('')||'No locations.';
     getElement('stationTiles').innerHTML=rows.map(r=>`<button class="station-tile" data-station="${escapeHtml(r.s.id)}"><b>${escapeHtml(r.s.name)}</b><small>${r.total} cameras</small><span class="tile-arrow" aria-hidden="true">›</span></button>`).join('')||'No locations.';

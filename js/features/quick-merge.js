@@ -98,16 +98,12 @@ function connectQuickMerge() {
                 await showAppDialog({title: 'Review camera list', message: summary + '\nCorrect unknown or ambiguous entries before saving.', buttons: [{label:'Close', value:false}]}); return;
             }
             const candidates = sessions.filter(s => s.date === selectedDate);
-            // Preserve existing reports and unnumbered quantities. Add to one chosen report only.
-            let target = candidates.length === 1 ? candidates[0] : null;
-            if (candidates.length > 1) {
-                const choice = await showAppDialog({title:'Choose existing report', message:'Select the report to receive the new cameras.', buttons:[{label:'Cancel',value:null}, ...candidates.map((s,i)=>({label:`${s.stationName} (#${i+1})`,value:s.id}))]});
-                target = candidates.find(s => s.id === choice?.value);
-                if (!target) return;
-            }
+            const target = candidates[0];
+            const existingCounts = await reviewDailyCounts(candidates);
+            if (!existingCounts) return;
             const additions = [];
             for (const row of plan.unnumbered) {
-                const existing = candidates.flatMap(getSessionUnnumbered).filter(r => normalizeLocation(r.location) === normalizeLocation(row.location)).reduce((n,r) => n + r.count, 0);
+                const existing = existingCounts.filter(r => normalizeLocation(r.location) === normalizeLocation(row.location)).reduce((n,r) => n + r.count, 0);
                 if (existing) {
                     const choice = await showAppDialog({title:'Review unnumbered cameras', message:`${row.location}\nAlready saved: ${existing}\nReceived: ${row.count}\nOnly add if these are different physical cameras.`, buttons:[{label:'Cancel import',value:'cancel'},{label:'Keep existing',value:'keep'},{label:'Add received',value:'add'}]});
                     if (!choice || choice.value === 'cancel') return;
@@ -119,20 +115,20 @@ function connectQuickMerge() {
             if (!plan.added && !extra) return showToast('No new cameras to merge.');
             if (!await appConfirm(summary + '\nUnnumbered additions: ' + extra + '\n' + additions.map(r=>`${r.location}: +${r.count}`).join('\n') + '\nExisting records will be preserved.', 'Confirm quick merge')) return;
             if (input.value !== text || date.value !== selectedDate) return showToast('List changed. Preview again.');
-            const groups = target ? getSessionGroups(target).map(g => ({...g, cameraNames:[...g.cameraNames]})) : [];
+            const groups = mergeSessionGroups([], candidates.flatMap(getSessionGroups));
             for (const incoming of plan.groups) {
                 const match = groups.find(g => getStationIdentityKeys(g).some(k => getStationIdentityKeys(incoming).includes(k)));
                 if (match) match.cameraNames.push(...incoming.cameraNames);
                 else groups.push(incoming);
             }
-            const unnumbered = target ? getSessionUnnumbered(target).map(r=>({...r})) : [];
+            const unnumbered = existingCounts;
             for (const row of additions) {
                 const match = unnumbered.find(r=>normalizeLocation(r.location)===normalizeLocation(row.location));
                 if (match) match.count += row.count; else unnumbered.push({...row});
             }
             const now = new Date().toISOString();
             const record = {...target, id:target?.id || createId(), date:selectedDate, stationId:groups.length===1?groups[0].stationId:'', stationName:(groups.length ? groups.map(g=>g.stationName) : unnumbered.map(r=>r.location)).join(' + '), cameraNames:[...new Set(groups.flatMap(g=>g.cameraNames))], stations:groups, unnumbered, createdAt:target?.createdAt || now, updatedAt:now};
-            await saveMergedSession(record, [], sessions);
+            await saveMergedSession(record, candidates.map(s=>s.id), sessions);
             input.value = '';
             await window.ppmcamera.refreshData();
             renderCameraChecklist();

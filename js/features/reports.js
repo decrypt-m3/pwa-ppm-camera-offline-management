@@ -115,7 +115,7 @@ function generateCleaningReport(showPreview = true, refreshPreview = false) {
       stationName: stations.map(group => group.stationName).join(" + "),
       stations,
       unnumbered: [...counts.values()],
-      preparedBy: getElement("cleanerName").value.trim() || names.join(", "),
+      preparedBy: names.join(", "),
     };
     getElement("reportText").value = formatCleaningReport(app.currentReport);
     const panel = getElement("reportPanel");
@@ -133,7 +133,7 @@ function generateCleaningReport(showPreview = true, refreshPreview = false) {
 
   const editing = app.editingSession;
   const reportDate = getElement("cleanDate").value || getTodayDate();
-  const typedName = getElement("cleanerName").value.trim();
+  const typedName = app.sessions.find(row => row.id === editing?.id)?.preparedBy || "";
   const reportGroups = groups;
 
   app.currentReport = {
@@ -182,7 +182,7 @@ function formatCleaningReport(session) {
       "",
       `Station: *${session.stationName}*`,
       `Date: ${session.date}`,
-      ...(session.preparedBy ? [`Name: ${session.preparedBy}`] : []),
+
       "",
       "Cleaned Cameras:",
       ...groups[0].cameraNames,
@@ -195,7 +195,7 @@ function formatCleaningReport(session) {
     "DEWA CAMERA CLEANING",
     "",
     `Date: ${session.date}`,
-    ...(session.preparedBy ? [`Name: ${session.preparedBy}`] : []),
+
     "",
   ];
 
@@ -272,7 +272,7 @@ function closeCleaningReport() {
 }
 
 function normalizeStationKey(group) {
-  return String(group.stationId || group.stationName || "")
+  return String(group.stationName || group.stationId || "")
     .trim()
     .toLowerCase()
     .replace(/\s+/g, " ");
@@ -308,7 +308,7 @@ function mergeSessionGroups(targetGroups, incomingGroups) {
   return [...merged.values()]
     .map((group) => ({
       ...group,
-      cameraNames: [...new Set(group.cameraNames.map(String))].sort((a, b) =>
+      cameraNames: [...new Map(group.cameraNames.map(name => [String(name).trim().toUpperCase(), String(name).trim()])).values()].sort((a, b) =>
         a.localeCompare(b, undefined, { numeric: true }),
       ),
     }))
@@ -385,44 +385,7 @@ async function saveCleaningReport() {
     if (!report) return;
     const editing = app.editingSession;
     const sessions = await getAll("sessions");
-    const matchingSessions = [];
-    if (!editing) {
-      const candidates = sessions.filter(session => session.date === report.date);
-      let changed;
-      do {
-        changed = false;
-        for (const session of candidates) {
-          if (matchingSessions.includes(session)) continue;
-          const sources = [report, ...matchingSessions];
-          if (sources.some(source => sessionOverlapsGroups(session, getSessionGroups(source), getSessionUnnumbered(source)))) {
-            matchingSessions.push(session);
-            changed = true;
-          }
-        }
-      } while (changed);
-      // A no-number-only draft belongs to today's cleaning record even
-      // when its free-text location does not match a registered location.
-      if (!getSessionGroups(report).length && getSessionUnnumbered(report).length && !matchingSessions.length && candidates.length) {
-        if (candidates.length === 1) {
-          matchingSessions.push(candidates[0]);
-        } else {
-          const target = await showAppDialog({
-            title: "Merge with today's report",
-            message: "Choose the existing cleaning record for these unnumbered cameras.",
-            buttons: [
-              { label: "Cancel", value: false },
-              ...candidates.map((session, index) => ({
-                label: `${session.stationName || "Cleaning record"} · ${countSessionCameras(session)} cameras (#${index + 1})`,
-                value: session.id,
-              })),
-            ],
-          });
-          const chosen = candidates.find(session => session.id === target);
-          if (!chosen) return;
-          matchingSessions.push(chosen);
-        }
-      }
-    }
+    const matchingSessions = editing ? [] : sessions.filter(session => session.date === report.date);
     const preferred = editing ? sessions.find(session => session.id === editing.id) : matchingSessions[0];
     if (editing && !preferred) {
       showToast("Original report not found.");
@@ -447,17 +410,14 @@ async function saveCleaningReport() {
       const reduced = getSessionUnnumbered(preferred).filter(row => getSessionUnnumbered(report).filter(item => normalizeLocation(item.location) === normalizeLocation(row.location)).reduce((sum,item) => sum + item.count,0) < row.count);
       if ((removed.length || reduced.length) && !await appConfirm(`${removed.length} saved numbered cameras would be removed${reduced.length ? `; ${reduced.length} unnumbered location counts would decrease` : ""}.\n${removed.slice(0,12).join("\n")}${removed.length > 12 ? "\n…" : ""}\nContinue with permanent changes to this report?`, "Warning: saved history will decrease")) return;
     }
-    if (!window.confirm(editing ? "Save changes to this report?" : matchingSessions.length ? "Merge with existing cleaning report?" : "Save cleaning report to history?")) return;
+    if (!await appConfirm(editing ? `Original: ${countSessionCameras(preferred)} cameras\nUpdated: ${countSessionCameras(report)} cameras\nSave these changes?` : matchingSessions.length ? "Merge into the saved report for this date?" : "Save cleaning report to history?", editing ? "Save changes to history?" : "Confirm save")) return;
     let groups = getSessionGroups(report);
     let unnumbered = getSessionUnnumbered(report);
     if (matchingSessions.length) {
       groups = mergeSessionGroups(matchingSessions.flatMap(getSessionGroups), groups);
-      const counts = new Map();
-      for (const row of matchingSessions.flatMap(getSessionUnnumbered)) {
-        const key = normalizeLocation(row.location);
-        const previous = counts.get(key);
-        counts.set(key, { location: row.location, count: (previous?.count || 0) + row.count });
-      }
+      const existingCounts = await reviewDailyCounts(matchingSessions);
+      if (!existingCounts) return;
+      const counts = new Map(existingCounts.map(row => [normalizeLocation(row.location), row]));
       for (const row of unnumbered) {
         const key = normalizeLocation(row.location);
         const previous = counts.get(key);
@@ -529,5 +489,38 @@ function exitEditMode() {
 
   getElement("reportPanel").classList.add("hidden");
   getElement("cleanDate").value = getTodayDate();
-  getElement("cleanerName").value = "";
+
+}
+
+// Overlapping unnumbered totals cannot be deduplicated by name alone.
+async function reviewDailyCounts(sessions) {
+  const counts = new Map();
+  for (const row of sessions.flatMap(getSessionUnnumbered)) {
+    const key = normalizeLocation(row.location);
+    const previous = counts.get(key);
+    if (!previous) { counts.set(key, {...row}); continue; }
+    const choice = await showAppDialog({title:"Review overlapping counts", message:`${row.location}: ${previous.count} and ${row.count} cameras. Choose only after checking whether they overlap.`, buttons:[{label:"Cancel",value:"cancel"},{label:"Keep larger count",value:"max"},{label:"Add both counts",value:"add"}]});
+    if (!choice || choice.value === "cancel") return null;
+    previous.count = choice.value === "add" ? previous.count + row.count : Math.max(previous.count,row.count);
+  }
+  return [...counts.values()];
+}
+async function consolidateHistoryDate(date) {
+  if (reportSaveInProgress || window.ppmcamera.editingSession) return showToast("Finish the current edit first.");
+  reportSaveInProgress = true;
+  try {
+    const snapshot = await getAll("sessions");
+    const rows = snapshot.filter(row => row.date === date);
+    if (rows.length < 2) return;
+    const groups = mergeSessionGroups([], rows.flatMap(getSessionGroups));
+    const unnumbered = await reviewDailyCounts(rows);
+    if (!unnumbered) return;
+    const target = rows[0];
+    const record = {...target, stations:groups, unnumbered, stationId:groups.length===1?groups[0].stationId:"", stationName:(groups.length?groups.map(g=>g.stationName):unnumbered.map(r=>r.location)).join(" + "), cameraNames:[...new Set(groups.flatMap(g=>g.cameraNames))], updatedAt:new Date().toISOString()};
+    if (!await appConfirm(`Merge ${rows.length} reports into one for ${date}? New total: ${countSessionCameras(record)} cameras. Export a history backup before continuing.`, "Consolidate daily reports?")) return;
+    await saveMergedSession(record, rows.map(r=>r.id), snapshot);
+    await window.ppmcamera.refreshData();
+    showToast("Daily reports consolidated.");
+  } catch(error) { console.error(error); showToast("Consolidation failed. Refresh and retry."); }
+  finally { reportSaveInProgress = false; }
 }

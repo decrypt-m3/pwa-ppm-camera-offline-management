@@ -1,6 +1,6 @@
 /* Offline asset caching. */
 
-const CACHE_NAME = "ppm-camera-v35.3.12";
+const CACHE_NAME = "ppm-camera-v35.3.17";
 
 const APP_FILES = [
     "./",
@@ -27,6 +27,7 @@ const APP_FILES = [
     "./js/features/dashboard.js",
     "./js/features/checklist.js",
     "./js/features/reports.js",
+    "./js/features/history-migration.js",
     "./js/features/history.js",
     "./js/features/quick-merge.js",
     "./js/features/manage.js",
@@ -39,6 +40,8 @@ const APP_FILES = [
     "./assets/icons/icon-512.png",
     "./js/features/push.js",
     "./js/features/swipe.js",
+    "./css/pages/calendar.css",
+    "./js/features/calendar.js",
     "./js/app.js"
 ];
 
@@ -46,7 +49,7 @@ async function broadcast(data) {
     const clients = await self.clients.matchAll({type:'window', includeUncontrolled:true});
     for (const client of clients) client.postMessage(data);
 }
-let progress = {type:'PPM_PROGRESS', done:0, total:APP_FILES.length, startedAt:Date.now(), version:'v35.3.12'};
+let progress = {type:'PPM_PROGRESS', done:0, total:APP_FILES.length, startedAt:Date.now(), version:'v35.3.17'};
 self.addEventListener("install", event => {
     event.waitUntil((async () => {
         const cache = await caches.open(CACHE_NAME);
@@ -63,7 +66,7 @@ self.addEventListener("install", event => {
                 }));
             }
         } catch (error) {
-            await broadcast({type:'PPM_UPDATE_ERROR',version:'v35.3.12'});
+            await broadcast({type:'PPM_UPDATE_ERROR',version:'v35.3.17'});
             throw error;
         }
     })());

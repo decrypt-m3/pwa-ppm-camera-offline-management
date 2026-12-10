@@ -182,7 +182,8 @@ function connectChecklistButtons() {
   getElement("quickEditCancel").onclick = () => { if (!quickBusy) cancelQuickEdit(); };
   getElement("cleanDate").readOnly = true;
 
-  getElement("cancelEdit").addEventListener("click", () => {
+  getElement("cancelEdit").addEventListener("click", async () => {
+    if (reportSaveInProgress || !await appConfirm("Discard unsaved edits? Original history will remain unchanged.", "Cancel edit?")) return;
     exitEditMode();
     renderStationPicker();
     renderCameraChecklist();
@@ -200,7 +201,7 @@ function connectChecklistButtons() {
     refreshOpenReportPreview();
   });
   setupCameraSearchDismissal();
-  getElement("cleanerName").addEventListener("input", refreshOpenReportPreview);
+
   setupCameraCarousel();
   setupNoNumberCameras();
   getElement("selectAll").addEventListener("click", selectAllVisibleCameras);
@@ -309,6 +310,8 @@ function updateChecklistClock() {
     date.value = getTodayDate();
     renderCameraChecklist();
   }
+  const label = getElement("cleanDayLabel");
+  if (label && date?.value) label.textContent = new Date(date.value + "T12:00:00").toLocaleDateString(undefined, {weekday:"short",day:"numeric",month:"short",year:"numeric"});
   const clock = getElement("cleanTime");
   if (!clock) return;
 
@@ -324,6 +327,7 @@ async function startApplication() {
   try {
     await openDatabase();
     await seedDemoData();
+    await runHistoryMigration();
 
     getElement("cleanDate").value = getTodayDate();
     updateChecklistClock();
@@ -339,6 +343,7 @@ async function startApplication() {
     connectManagementButtons();
     connectBackupButtons();
     setupAnalytics();
+    setupHistoryCalendars();
     setupScrollControls();
 
     await window.ppmcamera.refreshData();
