@@ -1,0 +1,145 @@
+/* Offline, additive import of camera lists and generated reports. */
+function parseQuickReport(text, date) {
+    const tokens = [], counts = new Map(), errors = [];
+    let station = '', separate = false;
+    const clean = value => value.trim().replace(/^\*+|\*+$/g, '').trim();
+    function add(location, count) {
+        location = clean(location);
+        count = Number(count);
+        if (!location || !Number.isSafeInteger(count) || count < 1 || count > 10000) {
+            errors.push('Invalid unnumbered entry: ' + location); return;
+        }
+        const k = normalizeLocation(location);
+        if (counts.has(k)) { errors.push('Repeated unnumbered area: ' + location); return; }
+        counts.set(k, {location, count});
+    }
+    for (const raw of text.split(/\r?\n/)) {
+        const line = raw.trim();
+        if (!line) continue;
+        let m;
+        if ((m = line.match(/^Date:\s*(.+)$/i))) {
+            if (clean(m[1]) !== date) errors.push('Report date does not match selected date: ' + m[1]);
+        } else if ((m = line.match(/^(?:Station|Location):\s*(.+)$/i))) {
+            station = clean(m[1]); separate = false;
+        } else if ((m = line.match(/^Cameras without number:\s*(\d+)\s*(?:Cameras?)?$/i))) {
+            add(station, m[1]); separate = false;
+        } else if (/^Cameras without number:\s*$/i.test(line)) {
+            separate = true;
+        } else if (/^(?:Subtotal|Total Cleaned):/i.test(line)) {
+            separate = false;
+        } else if (/^(?:DEWA CAMERA CLEANING|PPM CAMERA CLEANING|Cleaned Cameras:|Name:.*)$/i.test(line)) {
+            continue;
+        } else if (separate) {
+            m = line.match(/^(.+?):\s*(\d+)\s+Cameras?$/i);
+            if (m) add(m[1], m[2]); else errors.push(line);
+        } else {
+            for (const token of line.split(/[,;\t]+/)) if (token.trim()) tokens.push({name:clean(token), station});
+        }
+    }
+    return {tokens, counts:[...counts.values()], errors};
+}
+function planQuickMerge(text, date, stations, cameras, sessions) {
+    const key = value => String(value || '').trim().toUpperCase();
+    const inventory = new Map();
+    for (const camera of cameras) {
+        const name = camera.cameraNo || camera.name;
+        const station = stations.find(row => row.id === camera.stationId);
+        if (!station || !name) continue;
+        const matches = inventory.get(key(name)) || [];
+        matches.push({ station, name });
+        inventory.set(key(name), matches);
+    }
+    const groups = new Map(), unknown = [], ambiguous = [];
+    let duplicates = 0;
+    const today = sessions.filter(row => row.date === date);
+    const seen = new Set();
+    const parsed = parseQuickReport(text, date);
+    unknown.push(...parsed.errors);
+    for (const entry of parsed.tokens) {
+        const token = entry.name;
+        const matches = (inventory.get(key(token)) || []).filter(m => !entry.station || key(m.station.name) === key(entry.station));
+        if (!matches.length) { unknown.push(token); continue; }
+        if (matches.length !== 1) { ambiguous.push(token); continue; }
+        const { station, name } = matches[0];
+        const identity = JSON.stringify([station.id, key(name)]);
+        const saved = today.some(session => getSessionGroups(session).some(group =>
+            getStationIdentityKeys(group).some(k => getStationIdentityKeys({stationId: station.id, stationName: station.name}).includes(k)) &&
+            group.cameraNames.some(n => key(n) === key(name))));
+        if (saved || seen.has(identity)) { duplicates++; continue; }
+        seen.add(identity);
+        if (!groups.has(station.id)) groups.set(station.id, {stationId: station.id, stationName: station.name, cameraNames: []});
+        groups.get(station.id).cameraNames.push(name);
+    }
+    return {groups: [...groups.values()], unknown, ambiguous, duplicates, added: seen.size, unnumbered: parsed.counts};
+}
+
+function connectQuickMerge() {
+    const input = getElement('quickMergeText');
+    const date = getElement('quickMergeDate');
+    const button = getElement('quickMergePreview');
+    date.value = date.max = getTodayDate();
+    button.onclick = async () => {
+        if (button.disabled) return;
+        if (!input.value.trim() || input.value.length > 100000 || !date.value || date.value > getTodayDate()) {
+            showToast('Enter a camera list and a valid cleaning date.'); return;
+        }
+        button.disabled = true;
+        try {
+            const selectedDate = date.value;
+            const text = input.value;
+            const sessions = await getAll('sessions');
+            const stations = await getAll('stations');
+            const cameras = await getAll('cameras');
+            const plan = planQuickMerge(text, selectedDate, stations, cameras, sessions);
+            const summary = `${selectedDate}\nNew cameras: ${plan.added}\nAlready saved or repeated: ${plan.duplicates}\n` +
+                plan.groups.map(g => `${g.stationName}: ${g.cameraNames.join(', ')}`).join('\n') +
+                `\nUnknown: ${plan.unknown.join(', ') || 'None'}\nAmbiguous: ${plan.ambiguous.join(', ') || 'None'}`;
+            if ((!plan.added && !plan.unnumbered.length) || plan.unknown.length || plan.ambiguous.length) {
+                await showAppDialog({title: 'Review camera list', message: summary + '\nCorrect unknown or ambiguous entries before saving.', buttons: [{label:'Close', value:false}]}); return;
+            }
+            const candidates = sessions.filter(s => s.date === selectedDate);
+            // Preserve existing reports and unnumbered quantities. Add to one chosen report only.
+            let target = candidates.length === 1 ? candidates[0] : null;
+            if (candidates.length > 1) {
+                const choice = await showAppDialog({title:'Choose existing report', message:'Select the report to receive the new cameras.', buttons:[{label:'Cancel',value:null}, ...candidates.map((s,i)=>({label:`${s.stationName} (#${i+1})`,value:s.id}))]});
+                target = candidates.find(s => s.id === choice?.value);
+                if (!target) return;
+            }
+            const additions = [];
+            for (const row of plan.unnumbered) {
+                const existing = candidates.flatMap(getSessionUnnumbered).filter(r => normalizeLocation(r.location) === normalizeLocation(row.location)).reduce((n,r) => n + r.count, 0);
+                if (existing) {
+                    const choice = await showAppDialog({title:'Review unnumbered cameras', message:`${row.location}\nAlready saved: ${existing}\nReceived: ${row.count}\nOnly add if these are different physical cameras.`, buttons:[{label:'Cancel import',value:'cancel'},{label:'Keep existing',value:'keep'},{label:'Add received',value:'add'}]});
+                    if (!choice || choice.value === 'cancel') return;
+                    if (choice.value !== 'add') continue;
+                }
+                additions.push(row);
+            }
+            const extra = additions.reduce((n,r)=>n+r.count,0);
+            if (!plan.added && !extra) return showToast('No new cameras to merge.');
+            if (!await appConfirm(summary + '\nUnnumbered additions: ' + extra + '\n' + additions.map(r=>`${r.location}: +${r.count}`).join('\n') + '\nExisting records will be preserved.', 'Confirm quick merge')) return;
+            if (input.value !== text || date.value !== selectedDate) return showToast('List changed. Preview again.');
+            const groups = target ? getSessionGroups(target).map(g => ({...g, cameraNames:[...g.cameraNames]})) : [];
+            for (const incoming of plan.groups) {
+                const match = groups.find(g => getStationIdentityKeys(g).some(k => getStationIdentityKeys(incoming).includes(k)));
+                if (match) match.cameraNames.push(...incoming.cameraNames);
+                else groups.push(incoming);
+            }
+            const unnumbered = target ? getSessionUnnumbered(target).map(r=>({...r})) : [];
+            for (const row of additions) {
+                const match = unnumbered.find(r=>normalizeLocation(r.location)===normalizeLocation(row.location));
+                if (match) match.count += row.count; else unnumbered.push({...row});
+            }
+            const now = new Date().toISOString();
+            const record = {...target, id:target?.id || createId(), date:selectedDate, stationId:groups.length===1?groups[0].stationId:'', stationName:(groups.length ? groups.map(g=>g.stationName) : unnumbered.map(r=>r.location)).join(' + '), cameraNames:[...new Set(groups.flatMap(g=>g.cameraNames))], stations:groups, unnumbered, createdAt:target?.createdAt || now, updatedAt:now};
+            await saveMergedSession(record, [], sessions);
+            input.value = '';
+            await window.ppmcamera.refreshData();
+            renderCameraChecklist();
+            showToast(`${plan.added + extra} cameras merged into history.`);
+        } catch (error) {
+            console.error('Quick merge failed', error);
+            showToast('Unable to finish merge. Check history before retrying.');
+        } finally { button.disabled = false; }
+    };
+}

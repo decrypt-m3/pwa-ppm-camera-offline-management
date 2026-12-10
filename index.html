@@ -71,7 +71,7 @@
       </div>
       <div class="update-section">
         <strong>App update</strong>
-        <p id="versionInfo">Installed: v35.3.9</p>
+        <p id="versionInfo">Installed: v35.3.10</p>
         <p id="updateStatus" role="status">No updates available.</p>
         <section id="updateProgress" hidden aria-label="App update progress">
           <div>
@@ -271,7 +271,7 @@
 
             <button type="button" id="locationNext" class="feature-next" aria-label="Scroll locations right">›</button></div><div id="stationPicker" class="station-picker"></div></section>
 <section class="checklist-feature">
-<div id="quickEditActions" hidden><button type="button" id="quickEditApply">Apply</button><button type="button" id="quickEditCancel">Cancel</button></div>
+<div id="quickEditHome"><div id="quickEditActions" hidden><button type="button" id="quickEditApply">Apply</button><button type="button" id="quickEditCancel">Cancel</button></div></div>
             <div class="toolbar checklist-search">
               <div class="search-heading"><label for="cameraSearch">Search camera</label><label class="search-scope"><input type="checkbox" id="searchAllLocations"> All</label></div>
               <input
@@ -465,6 +465,13 @@
                 Clear filters
               </button>
             </div>
+          </div>
+          <div class="panel">
+            <h2 class="material-heading">Quick Merge</h2>
+            <label>Cleaning date<input id="quickMergeDate" type="date" /></label>
+            <label for="quickMergeText">Paste report / camera list</label>
+            <textarea id="quickMergeText" rows="5" placeholder="Paste the WhatsApp report or camera names" style="width:100%;box-sizing:border-box"></textarea>
+            <button class="primary" id="quickMergePreview" type="button">Preview Merge</button>
           </div>
           <div class="panel history-results-panel">
             <h2>Saved reports</h2>
@@ -713,6 +720,7 @@
     <script src="js/features/checklist.js"></script>
     <script src="js/features/reports.js"></script>
     <script src="js/features/history.js"></script>
+    <script src="js/features/quick-merge.js"></script>
     <script src="js/features/manage.js"></script>
     <script src="js/features/backup.js"></script>
     <script src="js/features/scroll.js"></script>

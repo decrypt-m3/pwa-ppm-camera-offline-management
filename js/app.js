@@ -335,6 +335,7 @@ async function startApplication() {
 
     connectChecklistButtons();
     connectReportButtons();
+    connectQuickMerge();
     connectManagementButtons();
     connectBackupButtons();
     setupAnalytics();

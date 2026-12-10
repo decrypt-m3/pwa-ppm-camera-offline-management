@@ -64,6 +64,7 @@ function renderHistory() {
                         </div>
                         <div class="history-actions">
                             <span class="tag">${countSessionCameras(session)} cameras</span>
+                            <button class="smallbtn" data-copy-cameras="${session.id}" type="button">Copy cameras</button>
                             <button class="smallbtn" data-copy-session="${session.id}" type="button">Copy</button>
                             <button class="smallbtn" data-edit-session="${session.id}" type="button">Edit</button>
                             <button class="smallbtn del history-delete" data-delete-session="${session.id}" type="button">Delete</button>
@@ -74,6 +75,14 @@ function renderHistory() {
         </section>
     `).join("") || '<div class="empty">No matching cleaning history.</div>';
 
+    document.querySelectorAll("[data-copy-cameras]").forEach(button => {
+        button.onclick = async () => {
+            const session = app.sessions.find(item => item.id === button.dataset.copyCameras);
+            if (!session) return;
+            await copyText(getSessionGroups(session).flatMap(group => group.cameraNames).join("\n"));
+            showToast("Camera list copied.");
+        };
+    });
     document.querySelectorAll("[data-copy-session]").forEach((button) => {
         button.onclick = async () => {
             const session = app.sessions.find((item) => item.id === button.dataset.copySession);

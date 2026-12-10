@@ -197,6 +197,8 @@ function renderCameraChecklist() {
   const app = window.ppmcamera;
   const searchText = getElement("cameraSearch").value.trim().toLowerCase();
   const savedIds = savedChecklistIds(app);
+  const actions = getElement("quickEditActions");
+  getElement("quickEditHome").append(actions);
   renderQuickEdit();
 
   const scope = currentSearchScope(app, searchText);
@@ -351,6 +353,12 @@ function renderCameraChecklist() {
       .join("");
   }
   grid.querySelectorAll(".quick-edit-start").forEach(button => { button.onclick = startQuickEdit; });
+  if (quickEdit) {
+    const headers = [...grid.querySelectorAll(".camera-block")];
+    const target = headers.find(b => b.dataset.station === quickStation) || headers[0];
+    if (target) target.querySelector(".camera-group-title").append(actions);
+  }
+  renderQuickEdit();
   grid.scrollTop = keepScroll;
 
   grid.querySelectorAll(".camera-block").forEach((block) => {
@@ -690,6 +698,7 @@ function renderSelectedEditCameras() {
 }
 
 // Quick edit stages removals separately from the cleaning draft.
+let quickStation = null;
 let quickEdit = false, quickRemoved = new Set(), quickSnapshot = null, quickDate = null, quickBusy = false;
 function renderQuickEdit() {
   const app = window.ppmcamera;
@@ -700,10 +709,11 @@ function renderQuickEdit() {
   getElement("quickEditApply").disabled = quickBusy || !quickRemoved.size;
 }
 function cancelQuickEdit(render = true) {
-  quickEdit = false; quickRemoved.clear(); quickSnapshot = null; quickDate = null;
+  quickStation = null; quickEdit = false; quickRemoved.clear(); quickSnapshot = null; quickDate = null;
   if (render) renderCameraChecklist();
 }
-async function startQuickEdit() {
+async function startQuickEdit(event) {
+  const station = event?.currentTarget?.closest(".camera-block")?.dataset.station;
   const app = window.ppmcamera;
   if (app.editingSession || reportSaveInProgress || quickBusy) return;
   try {
@@ -712,7 +722,7 @@ async function startQuickEdit() {
     if (JSON.stringify([...app.sessions].sort((a,b)=>a.id.localeCompare(b.id))) !== JSON.stringify([...snapshot].sort((a,b)=>a.id.localeCompare(b.id)))) {
       await app.refreshData(); renderCameraChecklist(); showToast("History refreshed. Tap Edit again."); return;
     }
-    quickSnapshot = snapshot; quickDate = getTodayDate(); quickEdit = true; quickRemoved.clear(); renderCameraChecklist();
+    quickStation = station; quickSnapshot = snapshot; quickDate = getTodayDate(); quickEdit = true; quickRemoved.clear(); renderCameraChecklist();
   } catch(e) { console.error(e); showToast("Unable to open quick edit."); }
 }
 async function applyQuickEdit() {
