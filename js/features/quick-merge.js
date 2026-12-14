@@ -14,7 +14,7 @@ function parseQuickReport(text, date) {
         counts.set(k, {location, count});
     }
     for (const raw of text.split(/\r?\n/)) {
-        const line = raw.trim();
+        const line = clean(raw);
         if (!line) continue;
         let m;
         if ((m = line.match(/^Date:\s*(.+)$/i))) {
@@ -25,7 +25,7 @@ function parseQuickReport(text, date) {
             add(station, m[1]); separate = false;
         } else if (/^Cameras without number:\s*$/i.test(line)) {
             separate = true;
-        } else if (/^(?:Subtotal|Total Cleaned):/i.test(line)) {
+        } else if (/^(?:Subtotal|Total(?: Cleaned)?)(?:\s*:|\s+\d|$)/i.test(line)) {
             separate = false;
         } else if (/^(?:DEWA CAMERA CLEANING|PPM CAMERA CLEANING|Cleaned Cameras:|Name:.*)$/i.test(line)) {
             continue;
@@ -33,7 +33,7 @@ function parseQuickReport(text, date) {
             m = line.match(/^(.+?):\s*(\d+)\s+Cameras?$/i);
             if (m) add(m[1], m[2]); else errors.push(line);
         } else {
-            for (const token of line.split(/[,;\t]+/)) if (token.trim()) tokens.push({name:clean(token), station});
+            tokens.push({name:line, station});
         }
     }
     return {tokens, counts:[...counts.values()], errors};
@@ -65,7 +65,7 @@ function planQuickMerge(text, date, stations, cameras, sessions) {
         const scoped = all.filter(m => key(m.station.name) === key(entry.station));
         const matches = scoped.length ? scoped : all;
         if (!matches.length) continue;
-        if (matches.length !== 1) { ambiguous.push(token); continue; }
+        if (matches.length !== 1) { if (!ambiguous.includes(token)) ambiguous.push(token); continue; }
         const { station, name } = matches[0];
         const identity = JSON.stringify([station.id, key(name)]);
         const saved = today.some(session => getSessionGroups(session).some(group =>
@@ -99,7 +99,7 @@ function connectQuickMerge() {
             const plan = planQuickMerge(text, selectedDate, stations, cameras, sessions);
             const summary = `${selectedDate}\nNew cameras: ${plan.added}\nAlready saved or repeated: ${plan.duplicates}\n` +
                 plan.groups.map(g => `${g.stationName}: ${g.cameraNames.join(', ')}`).join('\n') +
-                `\nUnknown: ${plan.unknown.join(', ') || 'None'}\nAmbiguous: ${plan.ambiguous.join(', ') || 'None'}`;
+                `\nUnrelated or unmatched text ignored.\nExcluded ambiguous cameras: ${plan.ambiguous.join(', ') || 'None'}\nReport issues: ${plan.unknown.join(', ') || 'None'}`;
             if ((!plan.added && !plan.unnumbered.length) || plan.unknown.length) {
                 await showAppDialog({title: 'Review camera list', message: summary + '\nNo new matching cameras, or report date/unnumbered entries require correction.', buttons: [{label:'Close', value:false}]}); return;
             }
