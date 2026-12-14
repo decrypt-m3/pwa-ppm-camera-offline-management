@@ -55,10 +55,16 @@ function planQuickMerge(text, date, stations, cameras, sessions) {
     const seen = new Set();
     const parsed = parseQuickReport(text, date);
     unknown.push(...parsed.errors);
-    for (const entry of parsed.tokens) {
+    // Match registered names, not company-specific camera prefixes.
+    const names = [...inventory.keys()].sort((a,b) => b.length-a.length);
+    const escapeName = name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = names.length ? new RegExp('(?<![\\p{L}\\p{N}_-])(?:' + names.map(escapeName).join('|') + ')(?![\\p{L}\\p{N}_-])', 'giu') : null;
+    for (const entry of parsed.tokens.flatMap(entry => pattern ? [...entry.name.matchAll(pattern)].map(match => ({name:match[0], station:entry.station})) : [])) {
         const token = entry.name;
-        const matches = (inventory.get(key(token)) || []).filter(m => !entry.station || key(m.station.name) === key(entry.station));
-        if (!matches.length) { unknown.push(token); continue; }
+        const all = inventory.get(key(token)) || [];
+        const scoped = all.filter(m => key(m.station.name) === key(entry.station));
+        const matches = scoped.length ? scoped : all;
+        if (!matches.length) continue;
         if (matches.length !== 1) { ambiguous.push(token); continue; }
         const { station, name } = matches[0];
         const identity = JSON.stringify([station.id, key(name)]);
@@ -94,8 +100,8 @@ function connectQuickMerge() {
             const summary = `${selectedDate}\nNew cameras: ${plan.added}\nAlready saved or repeated: ${plan.duplicates}\n` +
                 plan.groups.map(g => `${g.stationName}: ${g.cameraNames.join(', ')}`).join('\n') +
                 `\nUnknown: ${plan.unknown.join(', ') || 'None'}\nAmbiguous: ${plan.ambiguous.join(', ') || 'None'}`;
-            if ((!plan.added && !plan.unnumbered.length) || plan.unknown.length || plan.ambiguous.length) {
-                await showAppDialog({title: 'Review camera list', message: summary + '\nCorrect unknown or ambiguous entries before saving.', buttons: [{label:'Close', value:false}]}); return;
+            if ((!plan.added && !plan.unnumbered.length) || plan.unknown.length) {
+                await showAppDialog({title: 'Review camera list', message: summary + '\nNo new matching cameras, or report date/unnumbered entries require correction.', buttons: [{label:'Close', value:false}]}); return;
             }
             const candidates = sessions.filter(s => s.date === selectedDate);
             const target = candidates[0];
