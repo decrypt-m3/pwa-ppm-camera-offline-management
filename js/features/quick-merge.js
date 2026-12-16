@@ -40,16 +40,18 @@ function parseQuickReport(text, date) {
 }
 function planQuickMerge(text, date, stations, cameras, sessions) {
     const key = value => String(value || '').trim().toUpperCase();
+    // Ignore internal dash variants only for matching, never for stored names.
+    const cameraKey = value => key(value).replace(/([\p{L}\p{N}])[-\u2010-\u2015]+(?=[\p{L}\p{N}])/gu, '$1');
     const inventory = new Map();
     for (const camera of cameras) {
         const name = camera.cameraNo || camera.name;
         const station = stations.find(row => row.id === camera.stationId);
-        if (!station || !name) continue;
-        const matches = inventory.get(key(name)) || [];
+        if (!station || !cameraKey(name)) continue;
+        const matches = inventory.get(cameraKey(name)) || [];
         if (!matches.some(m => m.station.id === station.id && key(m.name) === key(name))) {
             matches.push({ station, name });
         }
-        inventory.set(key(name), matches);
+        inventory.set(cameraKey(name), matches);
     }
     const groups = new Map(), unknown = [], ambiguous = [];
     let duplicates = 0;
@@ -60,10 +62,13 @@ function planQuickMerge(text, date, stations, cameras, sessions) {
     // Match registered names, not company-specific camera prefixes.
     const names = [...inventory.keys()].sort((a,b) => b.length-a.length);
     const escapeName = name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const pattern = names.length ? new RegExp('(?<![\\p{L}\\p{N}_-])(?:' + names.map(escapeName).join('|') + ')(?![\\p{L}\\p{N}_-])', 'giu') : null;
+    const dashPattern = name => Array.from(name).map((char, index, chars) =>
+        (index && /[\p{L}\p{N}]/u.test(chars[index-1]) && /[\p{L}\p{N}]/u.test(char) ? '[-\\u2010-\\u2015]*' : '') + escapeName(char)
+    ).join('');
+    const pattern = names.length ? new RegExp('(?<![\\p{L}\\p{N}_\\-\\u2010-\\u2015])(?:' + names.map(dashPattern).join('|') + ')(?![\\p{L}\\p{N}_\\-\\u2010-\\u2015])', 'giu') : null;
     for (const entry of parsed.tokens.flatMap(entry => pattern ? [...entry.name.matchAll(pattern)].map(match => ({name:match[0], station:entry.station})) : [])) {
         const token = entry.name;
-        const all = inventory.get(key(token)) || [];
+        const all = inventory.get(cameraKey(token)) || [];
         const scoped = all.filter(m => key(m.station.name) === key(entry.station));
         const matches = scoped.length ? scoped : all;
         if (!matches.length) continue;
@@ -72,7 +77,7 @@ function planQuickMerge(text, date, stations, cameras, sessions) {
         const identity = JSON.stringify([station.id, key(name)]);
         const saved = today.some(session => getSessionGroups(session).some(group =>
             getStationIdentityKeys(group).some(k => getStationIdentityKeys({stationId: station.id, stationName: station.name}).includes(k)) &&
-            group.cameraNames.some(n => key(n) === key(name))));
+            group.cameraNames.some(n => cameraKey(n) === cameraKey(name))));
         if (saved || seen.has(identity)) { duplicates++; continue; }
         seen.add(identity);
         if (!groups.has(station.id)) groups.set(station.id, {stationId: station.id, stationName: station.name, cameraNames: []});
