@@ -14,7 +14,7 @@ function parseQuickReport(text, date) {
         counts.set(k, {location, count});
     }
     for (const raw of text.split(/\r?\n/)) {
-        const line = clean(raw);
+        const line = clean(raw.replace(/^\s*(?:[-•]\s+|\*\s+)/, ''));
         if (!line) continue;
         let m;
         if ((m = line.match(/^Date:\s*(.+)$/i))) {
@@ -46,7 +46,9 @@ function planQuickMerge(text, date, stations, cameras, sessions) {
         const station = stations.find(row => row.id === camera.stationId);
         if (!station || !name) continue;
         const matches = inventory.get(key(name)) || [];
-        matches.push({ station, name });
+        if (!matches.some(m => m.station.id === station.id && key(m.name) === key(name))) {
+            matches.push({ station, name });
+        }
         inventory.set(key(name), matches);
     }
     const groups = new Map(), unknown = [], ambiguous = [];
