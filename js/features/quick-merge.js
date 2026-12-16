@@ -14,7 +14,7 @@ function parseQuickReport(text, date) {
         counts.set(k, {location, count});
     }
     for (const raw of text.split(/\r?\n/)) {
-        const line = raw.trim();
+        const line = clean(raw.replace(/^\s*(?:[-•]\s+|\*\s+)/, ''));
         if (!line) continue;
         let m;
         if ((m = line.match(/^Date:\s*(.+)$/i))) {
@@ -25,7 +25,7 @@ function parseQuickReport(text, date) {
             add(station, m[1]); separate = false;
         } else if (/^Cameras without number:\s*$/i.test(line)) {
             separate = true;
-        } else if (/^(?:Subtotal|Total Cleaned):/i.test(line)) {
+        } else if (/^(?:Subtotal|Total(?: Cleaned)?)(?:\s*:|\s+\d|$)/i.test(line)) {
             separate = false;
         } else if (/^(?:DEWA CAMERA CLEANING|PPM CAMERA CLEANING|Cleaned Cameras:|Name:.*)$/i.test(line)) {
             continue;
@@ -33,21 +33,25 @@ function parseQuickReport(text, date) {
             m = line.match(/^(.+?):\s*(\d+)\s+Cameras?$/i);
             if (m) add(m[1], m[2]); else errors.push(line);
         } else {
-            for (const token of line.split(/[,;\t]+/)) if (token.trim()) tokens.push({name:clean(token), station});
+            tokens.push({name:line, station});
         }
     }
     return {tokens, counts:[...counts.values()], errors};
 }
 function planQuickMerge(text, date, stations, cameras, sessions) {
     const key = value => String(value || '').trim().toUpperCase();
+    // Ignore internal dash variants only for matching, never for stored names.
+    const cameraKey = value => key(value).replace(/([\p{L}\p{N}])[-\u2010-\u2015]+(?=[\p{L}\p{N}])/gu, '$1');
     const inventory = new Map();
     for (const camera of cameras) {
         const name = camera.cameraNo || camera.name;
         const station = stations.find(row => row.id === camera.stationId);
-        if (!station || !name) continue;
-        const matches = inventory.get(key(name)) || [];
-        matches.push({ station, name });
-        inventory.set(key(name), matches);
+        if (!station || !cameraKey(name)) continue;
+        const matches = inventory.get(cameraKey(name)) || [];
+        if (!matches.some(m => m.station.id === station.id && key(m.name) === key(name))) {
+            matches.push({ station, name });
+        }
+        inventory.set(cameraKey(name), matches);
     }
     const groups = new Map(), unknown = [], ambiguous = [];
     let duplicates = 0;
@@ -55,16 +59,25 @@ function planQuickMerge(text, date, stations, cameras, sessions) {
     const seen = new Set();
     const parsed = parseQuickReport(text, date);
     unknown.push(...parsed.errors);
-    for (const entry of parsed.tokens) {
+    // Match registered names, not company-specific camera prefixes.
+    const names = [...inventory.keys()].sort((a,b) => b.length-a.length);
+    const escapeName = name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const dashPattern = name => Array.from(name).map((char, index, chars) =>
+        (index && /[\p{L}\p{N}]/u.test(chars[index-1]) && /[\p{L}\p{N}]/u.test(char) ? '[-\\u2010-\\u2015]*' : '') + escapeName(char)
+    ).join('');
+    const pattern = names.length ? new RegExp('(?<![\\p{L}\\p{N}_\\-\\u2010-\\u2015])(?:' + names.map(dashPattern).join('|') + ')(?![\\p{L}\\p{N}_\\-\\u2010-\\u2015])', 'giu') : null;
+    for (const entry of parsed.tokens.flatMap(entry => pattern ? [...entry.name.matchAll(pattern)].map(match => ({name:match[0], station:entry.station})) : [])) {
         const token = entry.name;
-        const matches = (inventory.get(key(token)) || []).filter(m => !entry.station || key(m.station.name) === key(entry.station));
-        if (!matches.length) { unknown.push(token); continue; }
-        if (matches.length !== 1) { ambiguous.push(token); continue; }
+        const all = inventory.get(cameraKey(token)) || [];
+        const scoped = all.filter(m => key(m.station.name) === key(entry.station));
+        const matches = scoped.length ? scoped : all;
+        if (!matches.length) continue;
+        if (matches.length !== 1) { if (!ambiguous.includes(token)) ambiguous.push(token); continue; }
         const { station, name } = matches[0];
         const identity = JSON.stringify([station.id, key(name)]);
         const saved = today.some(session => getSessionGroups(session).some(group =>
             getStationIdentityKeys(group).some(k => getStationIdentityKeys({stationId: station.id, stationName: station.name}).includes(k)) &&
-            group.cameraNames.some(n => key(n) === key(name))));
+            group.cameraNames.some(n => cameraKey(n) === cameraKey(name))));
         if (saved || seen.has(identity)) { duplicates++; continue; }
         seen.add(identity);
         if (!groups.has(station.id)) groups.set(station.id, {stationId: station.id, stationName: station.name, cameraNames: []});
@@ -93,9 +106,9 @@ function connectQuickMerge() {
             const plan = planQuickMerge(text, selectedDate, stations, cameras, sessions);
             const summary = `${selectedDate}\nNew cameras: ${plan.added}\nAlready saved or repeated: ${plan.duplicates}\n` +
                 plan.groups.map(g => `${g.stationName}: ${g.cameraNames.join(', ')}`).join('\n') +
-                `\nUnknown: ${plan.unknown.join(', ') || 'None'}\nAmbiguous: ${plan.ambiguous.join(', ') || 'None'}`;
-            if ((!plan.added && !plan.unnumbered.length) || plan.unknown.length || plan.ambiguous.length) {
-                await showAppDialog({title: 'Review camera list', message: summary + '\nCorrect unknown or ambiguous entries before saving.', buttons: [{label:'Close', value:false}]}); return;
+                `\nUnrelated or unmatched text ignored.\nExcluded ambiguous cameras: ${plan.ambiguous.join(', ') || 'None'}\nReport issues: ${plan.unknown.join(', ') || 'None'}`;
+            if ((!plan.added && !plan.unnumbered.length) || plan.unknown.length) {
+                await showAppDialog({title: 'Review camera list', message: summary + '\nNo new matching cameras, or report date/unnumbered entries require correction.', buttons: [{label:'Close', value:false}]}); return;
             }
             const candidates = sessions.filter(s => s.date === selectedDate);
             const target = candidates[0];
