@@ -280,6 +280,31 @@ function connectBackupButtons() {
     resetCleaningHistoryOnly,
   );
   getElement("resetData").addEventListener("click", resetApplicationData);
+  const storageStatus = getElement("storageStatus");
+  const protect = getElement("protectStorage");
+  async function paintStorageStatus() {
+    try {
+      if (!navigator.storage?.persisted || !navigator.storage?.persist) {
+        storageStatus.textContent = "Storage protection is unavailable in this browser.";
+        protect.disabled = true;
+        return;
+      }
+      const granted = await navigator.storage.persisted();
+      storageStatus.textContent = granted
+        ? "Persistent storage granted. Keep external backups too."
+        : "Persistent storage not granted. Keep external backups.";
+      protect.disabled = granted;
+    } catch {
+      storageStatus.textContent = "Could not check storage protection.";
+    }
+  }
+  protect.addEventListener("click", async () => {
+    protect.disabled = true;
+    try { await navigator.storage.persist(); }
+    catch (error) { console.warn("Storage protection:", error); }
+    finally { protect.disabled = false; await paintStorageStatus(); }
+  });
+  paintStorageStatus();
 }
 
 function setupBackButton() {
@@ -326,7 +351,7 @@ function updateChecklistClock() {
 async function startApplication() {
   try {
     await openDatabase();
-    await seedDemoData();
+    const inventoryStatus = await seedDemoData();
     await runHistoryMigration();
 
     getElement("cleanDate").value = getTodayDate();
@@ -348,6 +373,16 @@ async function startApplication() {
 
     await window.ppmcamera.refreshData();
     renderCameraChecklist();
+
+    if (inventoryStatus === "missing-inventory") {
+      await showAppDialog({
+        title: "Local inventory missing",
+        message: "Your saved inventory is unexpectedly empty or incomplete. Restore a known-good full backup through Manage & Backup. Do not reset or import an empty backup.",
+        buttons: [{label: "OK", value: true, className: "primary"}]
+      });
+    } else if (inventoryStatus === "new-local-inventory") {
+      showToast("New local inventory loaded. If you used PPM before, restore your saved full backup.");
+    }
 
     if ("serviceWorker" in navigator && location.protocol !== "file:") {
       setupAppUpdates().catch(console.error);

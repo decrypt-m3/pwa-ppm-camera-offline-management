@@ -27,7 +27,7 @@ async function restoreBackup() {
         await window.ppmcamera.refreshData();
         showToast("Backup restored.");
     } catch (error) {
-        showToast("Could not restore: invalid backup.");
+        showToast("Restore failed. Empty or invalid backups are not accepted; existing records were not replaced by a partial import.");
     }
 }
 
@@ -82,7 +82,7 @@ async function restoreCleaningHistoryBackup() {
         await window.ppmcamera.refreshData();
         showToast("Cleaning history restored.");
     } catch (error) {
-        showToast("Could not restore: invalid cleaning history backup.");
+        showToast("History restore failed. Empty or invalid backups are not accepted; no partial import was committed.");
     }
 }
 
@@ -94,14 +94,15 @@ async function resetApplicationData() {
 
     if (!confirmed) return;
 
-    for (const tableName of ["stations", "cameras", "sessions"]) {
-        await clearTable(tableName);
+    try {
+        await seedDemoData({reset: true});
+        window.ppmcamera.selectedCameraIds.clear();
+        await window.ppmcamera.refreshData();
+        showToast("Sample data reloaded.");
+    } catch (error) {
+        console.error("Reset failed:", error);
+        showToast("Reset could not finish. Check saved records before retrying.");
     }
-
-    await seedDemoData();
-    window.ppmcamera.selectedCameraIds.clear();
-    await window.ppmcamera.refreshData();
-    showToast("Sample data reloaded.");
 }
 
 async function resetCleaningHistoryOnly() {

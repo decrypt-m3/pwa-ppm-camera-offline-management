@@ -1,6 +1,6 @@
 /* Offline asset caching. */
 
-const CACHE_NAME = "ppm-camera-v35.3.18";
+const CACHE_NAME = "ppm-camera-v35.3.19";
 
 const APP_FILES = [
     "./",
@@ -49,7 +49,7 @@ async function broadcast(data) {
     const clients = await self.clients.matchAll({type:'window', includeUncontrolled:true});
     for (const client of clients) client.postMessage(data);
 }
-let progress = {type:'PPM_PROGRESS', done:0, total:APP_FILES.length, startedAt:Date.now(), version:'v35.3.18'};
+let progress = {type:'PPM_PROGRESS', done:0, total:APP_FILES.length, startedAt:Date.now(), version:'v35.3.19'};
 self.addEventListener("install", event => {
     event.waitUntil((async () => {
         const cache = await caches.open(CACHE_NAME);
@@ -66,7 +66,7 @@ self.addEventListener("install", event => {
                 }));
             }
         } catch (error) {
-            await broadcast({type:'PPM_UPDATE_ERROR',version:'v35.3.18'});
+            await broadcast({type:'PPM_UPDATE_ERROR',version:'v35.3.19'});
             throw error;
         }
     })());
@@ -95,7 +95,10 @@ self.addEventListener("message", event => { if (event.data === "SKIP_WAITING") e
 self.addEventListener('notificationclick', event => {event.notification.close();event.waitUntil((async()=>{const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});const client=windows.find(c=>c.url.startsWith(self.registration.scope));if(client){await client.focus();client.postMessage("PPM_CHECK_UPDATE");return;}return self.clients.openWindow(new URL("?update=1",self.registration.scope).href);})());});
 
 self.addEventListener('push', event => {
- let payload={};try{payload=event.data.json();}catch{}
- const version=typeof payload.version==='string' && /^v[0-9]+$/.test(payload.version)?payload.version:'';
- event.waitUntil(self.registration.showNotification('PPM update available'+(version?' · '+version:''),{body:'Tap to open PPM and check for the update.',tag:'ppm-update',renotify:true,icon:new URL('assets/icons/icon-192.png',self.registration.scope).href}));
+ let payload={};try{payload=event.data?.json() || {};}catch{}
+ const version=typeof payload.version==='string' && /^v[0-9]+(\.[0-9]+)*$/.test(payload.version)?payload.version:'';
+ event.waitUntil(Promise.all([
+   self.registration.showNotification('PPM update available'+(version?' · '+version:''),{body:'Tap to open PPM and check for the update.',tag:'ppm-update',renotify:true,icon:new URL('assets/icons/icon-192.png',self.registration.scope).href}),
+   self.registration.update().catch(error => console.warn('Background update check:', error))
+ ]));
 });
