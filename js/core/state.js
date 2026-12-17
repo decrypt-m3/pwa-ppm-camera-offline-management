@@ -4,7 +4,7 @@ window.ppmcamera = {
     stations: [],
     cameras: [],
     sessions: [],
-    selectedStationIds: new Set(),   // one OR MORE stations (for combined reports)
+    selectedStationIds: new Set(), // one OR MORE stations (for combined reports)
     selectedCameraIds: new Set(),
     unnumbered: [],
     currentReport: null,
@@ -13,8 +13,9 @@ window.ppmcamera = {
     async refreshData() {
         this.stations = await getAll("stations");
         this.cameras = await getAll("cameras");
-        this.sessions = (await getAll("sessions"))
-            .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        this.sessions = (await getAll("sessions")).sort((a, b) =>
+            b.createdAt.localeCompare(a.createdAt)
+        );
 
         renderDashboard();
         renderStationPicker();

@@ -3,12 +3,14 @@
 function renderStationManager() {
     const app = window.ppmcamera;
 
-    getElement("manageStations").innerHTML = app.stations.map((station) => {
-        const stationCameras = app.cameras.filter(
-            (camera) => camera.stationId === station.id
-        );
+    getElement("manageStations").innerHTML =
+        app.stations
+            .map((station) => {
+                const stationCameras = app.cameras.filter(
+                    (camera) => camera.stationId === station.id
+                );
 
-        return `
+                return `
             <details class="station-manage">
                 <summary class="station-manage-head">
                     <span class="station-manage-name">${escapeHtml(station.name)}</span>
@@ -21,12 +23,18 @@ function renderStationManager() {
                         <button class="smallbtn del" data-delete-station="${station.id}">Delete station</button>
                     </div>
                     <div class="camera-chips">
-                        ${stationCameras.map((camera) => `
+                        ${
+                            stationCameras
+                                .map(
+                                    (camera) => `
                             <span class="chip">
                                 <span>${escapeHtml(camera.cameraNo || camera.name)}</span>
                                 <button aria-label="Remove ${escapeHtml(camera.cameraNo || camera.name)}" data-delete-camera="${camera.id}">×</button>
                             </span>
-                        `).join("") || '<small class="muted">No cameras yet.</small>'}
+                        `
+                                )
+                                .join("") || '<small class="muted">No cameras yet.</small>'
+                        }
                     </div>
                     <div class="add-camera">
                         <input id="new-camera-${station.id}" placeholder="Camera ID (e.g. DF01)" aria-label="New camera ID">
@@ -35,7 +43,8 @@ function renderStationManager() {
                 </div>
             </details>
         `;
-    }).join("") || '<div class="empty">No stations yet. Add your first station above.</div>';
+            })
+            .join("") || '<div class="empty">No stations yet. Add your first station above.</div>';
 
     attachStationManagementEvents();
     applyManageSearch();
@@ -58,7 +67,11 @@ function attachStationManagementEvents() {
             const station = window.ppmcamera.stations.find(
                 (item) => item.id === button.dataset.renameStation
             );
-            const newName = await appPrompt("Enter the new station name:", station.name, "Rename station");
+            const newName = await appPrompt(
+                "Enter the new station name:",
+                station.name,
+                "Rename station"
+            );
 
             if (newName && newName.trim()) {
                 station.name = newName.trim();
@@ -71,11 +84,14 @@ function attachStationManagementEvents() {
     document.querySelectorAll("[data-delete-station]").forEach((button) => {
         button.onclick = async () => {
             const stationId = button.dataset.deleteStation;
-            const station = window.ppmcamera.stations.find(
-                (item) => item.id === stationId
-            );
+            const station = window.ppmcamera.stations.find((item) => item.id === stationId);
 
-            if (!(await appConfirm(`Delete ${station.name} and its cameras? Existing history will remain.`, "Delete station?"))) {
+            if (
+                !(await appConfirm(
+                    `Delete ${station.name} and its cameras? Existing history will remain.`,
+                    "Delete station?"
+                ))
+            ) {
                 return;
             }
 
@@ -100,9 +116,10 @@ function attachStationManagementEvents() {
 
             if (!cameraName) return showToast("Enter a camera ID.");
 
-            const alreadyExists = window.ppmcamera.cameras.some((camera) =>
-                camera.stationId === stationId &&
-                (camera.cameraNo || camera.name).toLowerCase() === cameraName.toLowerCase()
+            const alreadyExists = window.ppmcamera.cameras.some(
+                (camera) =>
+                    camera.stationId === stationId &&
+                    (camera.cameraNo || camera.name).toLowerCase() === cameraName.toLowerCase()
             );
 
             if (alreadyExists) return showToast("That camera already exists in this station.");
@@ -122,7 +139,12 @@ function attachStationManagementEvents() {
 
     document.querySelectorAll("[data-delete-camera]").forEach((button) => {
         button.onclick = async () => {
-            if (!(await appConfirm("Remove this camera from inventory? Saved history will remain.", "Remove camera?"))) {
+            if (
+                !(await appConfirm(
+                    "Remove this camera from inventory? Saved history will remain.",
+                    "Remove camera?"
+                ))
+            ) {
                 return;
             }
 

@@ -9,9 +9,12 @@ function describeSessionCameras(session) {
     const groups = getSessionGroups(session);
     const noNumber = getSessionUnnumbered(session);
 
-    const numberedHtml = groups.map((group) =>
-            `<div class="history-group"><div class="history-station-heading"><b>${escapeHtml(group.stationName)}</b><small>${group.cameraNames.length} cameras</small></div><div>${escapeHtml(group.cameraNames.join(", "))}</div></div>`
-        ).join("");
+    const numberedHtml = groups
+        .map(
+            (group) =>
+                `<div class="history-group"><div class="history-station-heading"><b>${escapeHtml(group.stationName)}</b><small>${group.cameraNames.length} cameras</small></div><div>${escapeHtml(group.cameraNames.join(", "))}</div></div>`
+        )
+        .join("");
 
     const noNumberHtml = noNumber.length
         ? `<div class="history-group"><div class="history-station-heading"><b>No number</b></div><div>${noNumber.map((row) => escapeHtml(`${row.location} ×${row.count}`)).join(", ")}</div></div>`
@@ -34,14 +37,23 @@ function renderHistory() {
         [fromDate, toDate] = [toDate, fromDate];
     }
 
-    const matchingSessions = app.sessions.filter((session) => {
-        const searchableText = `${session.stationName} ${session.preparedBy || ""} ${session.cameraNames.join(" ")} ${getSessionUnnumbered(session).map((row) => row.location).join(" ")}`;
-        return searchableText.toLowerCase().includes(searchText) &&
-            sessionIsInDateRange(session, fromDate, toDate);
-    }).sort((a, b) =>
-        String(b.date).localeCompare(String(a.date)) ||
-        String(b.createdAt || "").localeCompare(String(a.createdAt || ""))
-    );
+    const matchingSessions = app.sessions
+        .filter((session) => {
+            const searchableText = `${session.stationName} ${session.preparedBy || ""} ${session.cameraNames.join(" ")} ${getSessionUnnumbered(
+                session
+            )
+                .map((row) => row.location)
+                .join(" ")}`;
+            return (
+                searchableText.toLowerCase().includes(searchText) &&
+                sessionIsInDateRange(session, fromDate, toDate)
+            );
+        })
+        .sort(
+            (a, b) =>
+                String(b.date).localeCompare(String(a.date)) ||
+                String(b.createdAt || "").localeCompare(String(a.createdAt || ""))
+        );
 
     getElement("historyCount").textContent =
         `Showing ${matchingSessions.length} of ${app.sessions.length} saved reports`;
@@ -51,12 +63,17 @@ function renderHistory() {
         sessionsByDate.get(session.date).push(session);
     });
 
-    getElement("historyList").innerHTML = [...sessionsByDate.entries()].map(([date, sessions]) => `
+    getElement("historyList").innerHTML =
+        [...sessionsByDate.entries()]
+            .map(
+                ([date, sessions]) => `
         <section class="history-date-group">
             <h3 class="history-date-heading">${escapeHtml(date)}</h3>
-            ${app.sessions.filter(row => row.date === date).length > 1 ? `<button class="primary legacy-merge-button" type="button" data-consolidate-date="${escapeHtml(date)}">Merge ${app.sessions.filter(row => row.date === date).length} saved reports</button>` : ""}
+            ${app.sessions.filter((row) => row.date === date).length > 1 ? `<button class="primary legacy-merge-button" type="button" data-consolidate-date="${escapeHtml(date)}">Merge ${app.sessions.filter((row) => row.date === date).length} saved reports</button>` : ""}
             <div class="history-date-records">
-                ${sessions.map((session) => `
+                ${sessions
+                    .map(
+                        (session) => `
                     <div class="history-item">
                         <div class="history-details">
                             <b>${escapeHtml(session.stationName)}</b>
@@ -71,10 +88,14 @@ function renderHistory() {
                             <button class="smallbtn del history-delete" data-delete-session="${session.id}" type="button">Delete</button>
                         </div>
                     </div>
-                `).join("")}
+                `
+                    )
+                    .join("")}
             </div>
         </section>
-    `).join("") || '<div class="empty">No matching cleaning history.</div>';
+    `
+            )
+            .join("") || '<div class="empty">No matching cleaning history.</div>';
 
     if (localStorage.getItem(historyRecoveryKey)) {
         const recovery = document.createElement("button");
@@ -84,12 +105,21 @@ function renderHistory() {
         recovery.onclick = downloadMigrationRecovery;
         getElement("historyList").prepend(recovery);
     }
-    document.querySelectorAll("[data-consolidate-date]").forEach(button => button.onclick = () => consolidateHistoryDate(button.dataset.consolidateDate));
-    document.querySelectorAll("[data-copy-cameras]").forEach(button => {
+    document
+        .querySelectorAll("[data-consolidate-date]")
+        .forEach(
+            (button) =>
+                (button.onclick = () => consolidateHistoryDate(button.dataset.consolidateDate))
+        );
+    document.querySelectorAll("[data-copy-cameras]").forEach((button) => {
         button.onclick = async () => {
-            const session = app.sessions.find(item => item.id === button.dataset.copyCameras);
+            const session = app.sessions.find((item) => item.id === button.dataset.copyCameras);
             if (!session) return;
-            await copyText(getSessionGroups(session).flatMap(group => group.cameraNames).join("\n"));
+            await copyText(
+                getSessionGroups(session)
+                    .flatMap((group) => group.cameraNames)
+                    .join("\n")
+            );
             showToast("Camera list copied.");
         };
     });
@@ -119,24 +149,35 @@ function clearHistoryFilters() {
     renderHistory();
 }
 
-
 async function startEditingSession(sessionId) {
     const app = window.ppmcamera;
     const session = app.sessions.find((item) => item.id === sessionId);
     if (!session || reportSaveInProgress) return;
-    if (app.sessions.filter(row => row.date === session.date).length > 1) { await consolidateHistoryDate(session.date); return; }
-    if ((app.editingSession || app.selectedCameraIds.size || app.unnumbered.length) && !await appConfirm("Replace the current unsaved checklist?", "Open saved report?")) return;
+    if (app.sessions.filter((row) => row.date === session.date).length > 1) {
+        await consolidateHistoryDate(session.date);
+        return;
+    }
+    if (
+        (app.editingSession || app.selectedCameraIds.size || app.unnumbered.length) &&
+        !(await appConfirm("Replace the current unsaved checklist?", "Open saved report?"))
+    )
+        return;
 
     app.selectedStationIds.clear();
     app.selectedCameraIds.clear();
-    app.unnumbered = getSessionUnnumbered(session).map((row) => ({ location: row.location, count: row.count }));
+    app.unnumbered = getSessionUnnumbered(session).map((row) => ({
+        location: row.location,
+        count: row.count
+    }));
 
     const keep = [];
 
     getSessionGroups(session).forEach((group) => {
         const station =
             app.stations.find((item) => item.id === group.stationId) ||
-            app.stations.find((item) => item.name.toLowerCase() === group.stationName.toLowerCase());
+            app.stations.find(
+                (item) => item.name.toLowerCase() === group.stationName.toLowerCase()
+            );
         if (!station) {
             keep.push({
                 stationId: group.stationId,
@@ -150,8 +191,8 @@ async function startEditingSession(sessionId) {
         const missingNames = [];
 
         group.cameraNames.forEach((name) => {
-            const camera = app.cameras.find((item) =>
-                item.stationId === station.id && (item.cameraNo || item.name) === name
+            const camera = app.cameras.find(
+                (item) => item.stationId === station.id && (item.cameraNo || item.name) === name
             );
 
             if (camera) {
@@ -176,7 +217,11 @@ async function startEditingSession(sessionId) {
 
     navigateTo("clean");
     updateChecklistClock();
-    requestAnimationFrame(() => requestAnimationFrame(() => getElement("editBanner").scrollIntoView({behavior:"smooth",block:"start"})));
+    requestAnimationFrame(() =>
+        requestAnimationFrame(() =>
+            getElement("editBanner").scrollIntoView({ behavior: "smooth", block: "start" })
+        )
+    );
 }
 
 async function deleteSession(sessionId) {

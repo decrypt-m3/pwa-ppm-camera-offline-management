@@ -12,13 +12,17 @@ function showToast(message) {
 }
 
 function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, (character) => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    })[character]);
+    return String(value).replace(
+        /[&<>"']/g,
+        (character) =>
+            ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            })[character]
+    );
 }
 
 function getTodayDate() {
@@ -46,6 +50,6 @@ function navigateTo(viewName) {
     if (viewName === "dashboard") renderDashboard();
     if (viewName === "analytics") renderAnalytics();
 
-    window.scrollTo({top: 0, left: 0, behavior: "instant"});
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     updateScrollTopButton();
 }

@@ -19,7 +19,13 @@ async function restoreBackup() {
     const selectedFile = fileInput.files[0];
 
     if (!selectedFile) return showToast("Choose a backup file first.");
-    if (!(await appConfirm("This replaces all current local data. Continue?", "Restore full backup?"))) return;
+    if (
+        !(await appConfirm(
+            "This replaces all current local data. Continue?",
+            "Restore full backup?"
+        ))
+    )
+        return;
 
     try {
         const backup = JSON.parse(await selectedFile.text());
@@ -27,7 +33,9 @@ async function restoreBackup() {
         await window.ppmcamera.refreshData();
         showToast("Backup restored.");
     } catch (error) {
-        showToast("Restore failed. Empty or invalid backups are not accepted; existing records were not replaced by a partial import.");
+        showToast(
+            "Restore failed. Empty or invalid backups are not accepted; existing records were not replaced by a partial import."
+        );
     }
 }
 
@@ -51,7 +59,9 @@ async function downloadSingleCleaningRecordBackup(session) {
         type: "application/json"
     });
 
-    const safeStation = String(session.stationName || "station").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "");
+    const safeStation = String(session.stationName || "station")
+        .replace(/[^a-z0-9]+/gi, "-")
+        .replace(/^-|-$/g, "");
     const downloadLink = document.createElement("a");
     downloadLink.href = URL.createObjectURL(file);
     downloadLink.download = `PPM_Cleaning_Record_${safeStation}_${session.date}.json`;
@@ -82,7 +92,9 @@ async function restoreCleaningHistoryBackup() {
         await window.ppmcamera.refreshData();
         showToast("Cleaning history restored.");
     } catch (error) {
-        showToast("History restore failed. Empty or invalid backups are not accepted; no partial import was committed.");
+        showToast(
+            "History restore failed. Empty or invalid backups are not accepted; no partial import was committed."
+        );
     }
 }
 
@@ -95,7 +107,7 @@ async function resetApplicationData() {
     if (!confirmed) return;
 
     try {
-        await seedDemoData({reset: true});
+        await seedDemoData({ reset: true });
         window.ppmcamera.selectedCameraIds.clear();
         await window.ppmcamera.refreshData();
         showToast("Sample data reloaded.");

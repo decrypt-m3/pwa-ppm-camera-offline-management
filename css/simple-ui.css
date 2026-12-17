@@ -50,7 +50,8 @@ h2 {
     font-size: 12px;
     letter-spacing: 1px;
 }
-.panel, .stats article {
+.panel,
+.stats article {
     border-radius: 8px;
     box-shadow: none;
     border: 1px solid var(--line);
@@ -68,19 +69,27 @@ h2 {
 .stats article b {
     font-size: 30px;
 }
-button, input, select, textarea {
+button,
+input,
+select,
+textarea {
     font: inherit;
 }
 button {
     min-height: 44px;
     border-radius: 6px !important;
 }
-input, select, textarea {
+input,
+select,
+textarea {
     min-height: 48px;
     border-radius: 6px !important;
     font-size: 16px !important;
 }
-.primary, .soft, .whatsapp, .danger {
+.primary,
+.soft,
+.whatsapp,
+.danger {
     padding: 12px 18px;
     font-size: 15px;
 }
@@ -170,7 +179,8 @@ input, select, textarea {
 .reportbar b {
     font-size: 17px;
 }
-.reportbar small, .hint {
+.reportbar small,
+.hint {
     font-size: 14px;
 }
 .side-note {

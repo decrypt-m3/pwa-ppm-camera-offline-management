@@ -9,7 +9,9 @@ label {
     color: #536178;
     font-weight: 700;
 }
-select, input, textarea {
+select,
+input,
+textarea {
     font: 13px var(--font);
     color: var(--ink);
     border: 1px solid #dfe5ee;
@@ -20,7 +22,9 @@ select, input, textarea {
     width: 100%;
     margin-top: 7px;
 }
-select:focus, input:focus, textarea:focus {
+select:focus,
+input:focus,
+textarea:focus {
     border-color: #7da4f8;
 }
 .search {

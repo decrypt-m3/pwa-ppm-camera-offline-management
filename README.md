@@ -22,34 +22,42 @@ The application runs directly in your browser and stores all records locally on 
 ## How to Use the System
 
 ### 1. Install on Your Device (Recommended)
+
 For the best experience in the field, install the app to your phone or tablet home screen:
+
 - **iPhone / iPad (Safari):** Open the app link, tap the **Share** icon, and select **Add to Home Screen**.
 - **Android (Chrome):** Open the app link, tap the browser menu (**⋮**), and select **Install app** or **Add to Home Screen**.
 
 Once installed, the app works offline and opens like a native mobile application.
 
 ### 2. Review the Dashboard
+
 When you open the app, the **Dashboard** displays:
+
 - **Summary Counters:** Total stations, total cameras, cameras cleaned today, and total saved reports.
 - **Station Shortcuts:** Quick-access tiles to jump straight into a specific station's camera list.
 - **Recent Activity:** A snapshot of the latest logged cleaning sessions.
 
 ### 3. Log a Camera Cleaning Session
+
 1. Open the **Checklist** view (or tap a station card on the Dashboard).
 2. Select your **Station** and use the search bar to find specific camera numbers or locations.
 3. Check the boxes next to the cameras that have been cleaned (or use bulk selection options for faster entry).
 4. Confirm the **Cleaning Date** and proceed to generate your report.
 
 ### 4. Generate and Share a Report
+
 1. Review the formatted maintenance summary generated from your selected cameras.
 2. Tap **Copy report** or **Share** to send the update through WhatsApp and save the session to your local history.
-   - *Note for iOS users:* Tap **Copy report** and paste directly into your WhatsApp chat.
+    - _Note for iOS users:_ Tap **Copy report** and paste directly into your WhatsApp chat.
 
 ### 5. View Past Records & Export History
+
 - Open **Cleaning history** to search previous logs by station, camera, or date, and re-copy older reports whenever needed.
 - Use **Download history backup** to export your cleaning records as a JSON file for safe keeping or sharing with supervisors.
 
 ### 6. Manage Inventory & Full Backups (Admin)
+
 - **Manage:** Add new stations, register additional cameras, or update existing camera details (PIN-protected).
 - **Backup & restore:** Export a complete snapshot of your stations, cameras, and cleaning logs, restore from a previous backup file, or reset the database if required (PIN-protected).
 
@@ -59,6 +67,7 @@ When you open the app, the **Dashboard** displays:
 
 - **Device-Based Storage:** All stations, cameras, and cleaning logs are saved locally on your browser/device for speed and offline reliability.
 - **Regular Backups:** Because data is stored on the device rather than a central cloud server, clearing your browser's site data will erase saved records. Export a **history backup** regularly and keep a **full backup** whenever you update station or camera inventories.
+
 ```[cite: 209]
 ## v20
 Analytics uses saved local reports, with calendar periods (Monday-start week), custom range, station/location filter, CSV and WhatsApp summary. Coverage uses current numbered inventory; historical renames and duplicate names can affect coverage. Unnumbered entries count as occurrences only. Manage includes backup, restore and reset columns. Update checks use version.json and service-worker.js; increment both and the installed version label/repair cache name for subsequent releases. Cache repair does not clear IndexedDB. Back up before deployment. Device alerts require supported browser permission; no closed-app push service.
@@ -118,3 +127,4 @@ Notification panel displays file counts, elapsed time, approximate download ETA 
 
 ## v35
 Full-width desktop layout, circular bell, notification replacement alerts and activation changes. Existing IndexedDB is unchanged. Android delivery depends on permission and push subscription.
+```
