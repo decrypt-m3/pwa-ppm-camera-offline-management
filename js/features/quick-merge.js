@@ -28,9 +28,23 @@ function parseQuickReport(text, date) {
         const line = clean(raw.replace(/^\s*(?:[-•]\s+|\*\s+)/, ""));
         if (!line) continue;
         let m;
-        if ((m = line.match(/^Date:\s*(.+)$/i))) {
-            if (clean(m[1]) !== date)
-                errors.push("Report date does not match selected date: " + m[1]);
+        // Accept ISO report dates and day/month/year headers from pasted lists.
+        if (
+            (m = line.match(
+                /^Date\s*:?\s*\**(\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{4})\**(?=\s|$)/i
+            ))
+        ) {
+            const rawDate = m[1];
+            const parts = rawDate.split(/[/-]/);
+            const reportDate =
+                parts[0].length === 4
+                    ? rawDate
+                    : parts[2] + "-" + parts[1].padStart(2, "0") + "-" + parts[0].padStart(2, "0");
+            if (reportDate !== date) {
+                errors.push("Report date does not match selected date: " + rawDate);
+            }
+        } else if (/^Date(?:\s*:|\s+\d{1,4}[/-])/i.test(line)) {
+            errors.push("Invalid report date: " + line);
         } else if ((m = line.match(/^(?:Station|Location):\s*(.+)$/i))) {
             station = clean(m[1]);
             separate = false;
@@ -60,9 +74,9 @@ function planQuickMerge(text, date, stations, cameras, sessions) {
         String(value || "")
             .trim()
             .toUpperCase();
-    // Ignore internal dash variants only for matching, never for stored names.
-    const cameraKey = (value) =>
-        key(value).replace(/([\p{L}\p{N}])[-\u2010-\u2015]+(?=[\p{L}\p{N}])/gu, "$1");
+    // Only separators are ignored; preserve all letters, digits and leading zeros.
+    // The matched inventory record, not the pasted spelling, supplies the saved name.
+    const cameraKey = (value) => key(value).replace(/[^\p{L}\p{N}]/gu, "");
     const inventory = new Map();
     for (const camera of cameras) {
         const name = camera.cameraNo || camera.name;
@@ -82,34 +96,116 @@ function planQuickMerge(text, date, stations, cameras, sessions) {
     const seen = new Set();
     const parsed = parseQuickReport(text, date);
     unknown.push(...parsed.errors);
-    // Match registered names, not company-specific camera prefixes.
-    const names = [...inventory.keys()].sort((a, b) => b.length - a.length);
+    // Build patterns from registered names, not company-specific camera prefixes.
+    // A flexible gap is allowed at letter/number transitions or where the
+    // registered name already contains a separator. Preserve older dash variants
+    // elsewhere, but do not join arbitrary spaced words or split digits.
     const escapeName = (name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const dashPattern = (name) =>
-        Array.from(name)
-            .map(
-                (char, index, chars) =>
-                    (index && /[\p{L}\p{N}]/u.test(chars[index - 1]) && /[\p{L}\p{N}]/u.test(char)
-                        ? "[-\\u2010-\\u2015]*"
-                        : "") + escapeName(char)
-            )
-            .join("");
-    const pattern = names.length
-        ? new RegExp(
-              "(?<![\\p{L}\\p{N}_\\-\\u2010-\\u2015])(?:" +
-                  names.map(dashPattern).join("|") +
-                  ")(?![\\p{L}\\p{N}_\\-\\u2010-\\u2015])",
-              "giu"
-          )
-        : null;
-    for (const entry of parsed.tokens.flatMap((entry) =>
-        pattern
-            ? [...entry.name.matchAll(pattern)].map((match) => ({
-                  name: match[0],
-                  station: entry.station
-              }))
-            : []
-    )) {
+    const flexibleGap = "[^\\p{L}\\p{N}\\r\\n]*";
+    const dashGap = "[-\\u2010-\\u2015]*";
+    const alphanumeric = /[\p{L}\p{N}]/u;
+    const letter = /\p{L}/u;
+    const patterns = new Set();
+    const knownPrefixes = new Set();
+
+    for (const [normalized, matches] of inventory) {
+        const prefix = normalized.match(/^\p{L}+/u);
+        if (prefix) knownPrefixes.add(prefix[0]);
+
+        for (const { name } of matches) {
+            // The common prefix+number shape is handled by one generic pattern.
+            // Only compound or specially separated inventory names need a custom pattern.
+            if (/^\p{L}+[^\p{L}\p{N}\r\n]*\p{N}+$/u.test(key(name))) {
+                continue;
+            }
+
+            let previous = "";
+            let separated = false;
+            let result = "";
+
+            for (const char of key(name)) {
+                if (!alphanumeric.test(char)) {
+                    separated = true;
+                    continue;
+                }
+
+                if (previous) {
+                    const differentType = letter.test(previous) !== letter.test(char);
+                    result += separated || differentType ? flexibleGap : dashGap;
+                }
+
+                result += escapeName(char);
+                previous = char;
+                separated = false;
+            }
+
+            if (result) patterns.add(result);
+        }
+    }
+
+    // Do not match a prefix of a longer unknown code (e.g. KF01 in KF010).
+    // Keep dash/underscore boundaries for legacy compound camera identifiers.
+    const boundary = "[\\p{L}\\p{N}_\\-\\u2010-\\u2015]";
+    // Match unknown codes as whole candidates too, rather than matching only
+    // known names. This removes the thousands-of-alternatives regex for ordinary
+    // prefix+number camera inventories and keeps mobile previews responsive.
+    const genericCode =
+        "\\p{L}(?:" +
+        dashGap +
+        "\\p{L})*" +
+        flexibleGap +
+        "\\p{N}(?:" +
+        dashGap +
+        "\\p{N})*" +
+        "(?:\\p{L}[\\p{L}\\p{N}]*)?";
+    const alternatives = [...patterns].sort((a, b) => b.length - a.length);
+    alternatives.push(genericCode);
+    const pattern = new RegExp(
+        "(?<!" + boundary + ")(?:" + alternatives.join("|") + ")(?!" + boundary + ")",
+        "giu"
+    );
+
+    const extracted = [];
+    const unmatched = new Map();
+
+    function addPossibleUnmatched(raw, fragment) {
+        const normalized = cameraKey(raw);
+        const prefix = normalized.match(/^\p{L}+/u)?.[0];
+
+        if (knownPrefixes.has(prefix) || !/\s/u.test(raw) || fragment.trim() === raw) {
+            if (!unmatched.has(normalized)) unmatched.set(normalized, raw);
+        }
+    }
+
+    function reviewUnmatched(fragment) {
+        // Inspect gaps for compound or malformed tokens the extractor skipped.
+        const candidates = fragment.matchAll(
+            /(?<![\p{L}\p{N}])\p{L}+[^\p{L}\p{N}\r\n]*\p{N}+[\p{L}\p{N}]*/gu
+        );
+
+        for (const candidate of candidates) {
+            addPossibleUnmatched(candidate[0], fragment);
+        }
+    }
+
+    for (const entry of parsed.tokens) {
+        let previousEnd = 0;
+        const matches = pattern ? entry.name.matchAll(pattern) : [];
+
+        for (const match of matches) {
+            reviewUnmatched(entry.name.slice(previousEnd, match.index));
+            if (inventory.has(cameraKey(match[0]))) {
+                extracted.push({ name: match[0], station: entry.station });
+            } else {
+                addPossibleUnmatched(match[0], entry.name);
+            }
+            previousEnd = match.index + match[0].length;
+        }
+
+        reviewUnmatched(entry.name.slice(previousEnd));
+    }
+
+    for (const entry of extracted) {
         const token = entry.name;
         const all = inventory.get(cameraKey(token)) || [];
         const scoped = all.filter((m) => key(m.station.name) === key(entry.station));
@@ -148,6 +244,7 @@ function planQuickMerge(text, date, stations, cameras, sessions) {
     return {
         groups: [...groups.values()],
         unknown,
+        unmatched: [...unmatched.values()],
         ambiguous,
         duplicates,
         added: seen.size,
@@ -182,7 +279,7 @@ function connectQuickMerge() {
             const summary =
                 `${selectedDate}\nNew cameras: ${plan.added}\nAlready saved or repeated: ${plan.duplicates}\n` +
                 plan.groups.map((g) => `${g.stationName}: ${g.cameraNames.join(", ")}`).join("\n") +
-                `\nUnrelated or unmatched text ignored.\nExcluded ambiguous cameras: ${plan.ambiguous.join(", ") || "None"}\nReport issues: ${plan.unknown.join(", ") || "None"}`;
+                `\nPossible unmatched camera codes (not saved): ${plan.unmatched.join(", ") || "None"}\nExcluded ambiguous cameras: ${plan.ambiguous.join(", ") || "None"}\nReport issues: ${plan.unknown.join(", ") || "None"}`;
             if ((!plan.added && !plan.unnumbered.length) || plan.unknown.length) {
                 await showAppDialog({
                     title: "Review camera list",
