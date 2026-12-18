@@ -1,13 +1,14 @@
-
 :root {
     --font: Inter, "Segoe UI", Roboto, Arial, sans-serif;
 }
-h1, .pagehead h1 {
+h1,
+.pagehead h1 {
     text-transform: uppercase;
     font-weight: 850;
-    letter-spacing: .035em;
+    letter-spacing: 0.035em;
 }
-h2, .panelhead h2 {
+h2,
+.panelhead h2 {
     font-weight: 800;
 }
 .camera-search {
@@ -17,15 +18,18 @@ h2, .panelhead h2 {
     padding: 14px 17px !important;
     border: 2px solid #2563eb !important;
     border-radius: 14px !important;
-    
+
     color: #10233f;
     font-size: 16px !important;
     font-weight: 650;
-    box-shadow: 0 0 0 4px rgba(37, 99, 235, .08);
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.08);
 }
-.camera-search::placeholder { color: #54709b; opacity: 1; }
+.camera-search::placeholder {
+    color: #54709b;
+    opacity: 1;
+}
 .camera-search:focus {
-    outline: 3px solid rgba(37, 99, 235, .2);
+    outline: 3px solid rgba(37, 99, 235, 0.2);
     border-color: #1747b8 !important;
     background: #fff !important;
 }
@@ -36,46 +40,96 @@ h2, .panelhead h2 {
     gap: 12px;
     margin: 8px 0 14px;
 }
-.selection-tools { display: flex; gap: 8px; }
-.selection-tools button, .save-button {
+.selection-tools {
+    display: flex;
+    gap: 8px;
+}
+.selection-tools button,
+.save-button {
     min-height: 44px;
     padding: 10px 16px;
     font-weight: 750;
 }
-.save-button { margin-left: auto; white-space: nowrap; }
-#clean .panel { border-radius: 18px; }
+.save-button {
+    margin-left: auto;
+    white-space: nowrap;
+}
+#clean .panel {
+    border-radius: 18px;
+}
 #clean .camera {
     border-radius: 13px;
-    box-shadow: 0 2px 8px rgba(16, 35, 63, .04);
+    box-shadow: 0 2px 8px rgba(16, 35, 63, 0.04);
 }
 #clean .camera.selected {
     background: #eaf2ff;
     border-color: #4d83ed;
 }
-#clean .station-chip { font-weight: 750; }
-#clean .reportbar { align-items: center; }
-#clean .checklist-actions { margin-left: auto; }
-#generate { min-height: 48px; padding-inline: 22px; font-weight: 800; }
+#clean .station-chip {
+    font-weight: 750;
+}
+#clean .reportbar {
+    align-items: center;
+}
+#clean .checklist-actions {
+    margin-left: auto;
+}
+#generate {
+    min-height: 48px;
+    padding-inline: 22px;
+    font-weight: 800;
+}
 @media (max-width: 800px) {
-    .pagehead { gap: 12px; }
-    .pagehead h1 { font-size: clamp(22px, 6vw, 30px); line-height: 1.12; }
-    #clean .panel { padding: 16px; }
-    .checklist-control-row { gap: 8px; }
-    .selection-tools { flex: 1; }
-    .selection-tools button { flex: 1; padding-inline: 10px; }
-    .save-button { flex: 0 0 auto; padding-inline: 13px; }
-    #clean .reportbar { align-items: stretch; }
-    #clean .checklist-actions { width: 100%; }
-    #generate { width: 100%; min-height: 52px; }
-    #cameraGrid.camera-grid { padding-top: 10px; }
-    #clean .camera { min-height: 68px; }
+    .pagehead {
+        gap: 12px;
+    }
+    .pagehead h1 {
+        font-size: clamp(22px, 6vw, 30px);
+        line-height: 1.12;
+    }
+    #clean .panel {
+        padding: 16px;
+    }
+    .checklist-control-row {
+        gap: 8px;
+    }
+    .selection-tools {
+        flex: 1;
+    }
+    .selection-tools button {
+        flex: 1;
+        padding-inline: 10px;
+    }
+    .save-button {
+        flex: 0 0 auto;
+        padding-inline: 13px;
+    }
+    #clean .reportbar {
+        align-items: stretch;
+    }
+    #clean .checklist-actions {
+        width: 100%;
+    }
+    #generate {
+        width: 100%;
+        min-height: 52px;
+    }
+    #cameraGrid.camera-grid {
+        padding-top: 10px;
+    }
+    #clean .camera {
+        min-height: 68px;
+    }
 }
 @media (max-width: 380px) {
-    .save-button { font-size: 12px; padding-inline: 9px; }
-    .selection-tools button { font-size: 12px; }
+    .save-button {
+        font-size: 12px;
+        padding-inline: 9px;
+    }
+    .selection-tools button {
+        font-size: 12px;
+    }
 }
-
-
 
 #clean .field-label,
 #clean .checklist-meta > label,
@@ -95,7 +149,7 @@ h2, .panelhead h2 {
     border: 1px solid #c9dcfb;
     font-size: 14px;
     font-weight: 850;
-    letter-spacing: .045em;
+    letter-spacing: 0.045em;
     text-transform: uppercase;
 }
 #clean .field-label small {
@@ -114,7 +168,7 @@ h2, .panelhead h2 {
     border: 1px solid #dce8f7;
     font-size: 13px;
     font-weight: 850;
-    letter-spacing: .035em;
+    letter-spacing: 0.035em;
     text-transform: uppercase;
 }
 #clean .checklist-meta input {
@@ -140,7 +194,7 @@ h2, .panelhead h2 {
     border-left: 4px solid #3478d4;
     font-size: 14px;
     font-weight: 900;
-    letter-spacing: .04em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
 }
 #clean .camera-group-title small {
@@ -159,7 +213,7 @@ h2, .panelhead h2 {
     color: #173d75;
     font-size: 16px;
     font-weight: 900;
-    letter-spacing: .025em;
+    letter-spacing: 0.025em;
     text-transform: uppercase;
 }
 #clean .panelhead {
@@ -168,19 +222,20 @@ h2, .panelhead h2 {
     border: 1px solid #e1eaf6;
 }
 @media (max-width: 800px) {
-    #clean .checklist-meta > label { padding: 10px; }
-    #clean .field-label { font-size: 13px; }
+    #clean .checklist-meta > label {
+        padding: 10px;
+    }
+    #clean .field-label {
+        font-size: 13px;
+    }
 }
-
-
 
 .pagehead h1 {
     color: #172b4d;
     font-weight: 850;
-    letter-spacing: .015em;
+    letter-spacing: 0.015em;
     line-height: 1.15;
 }
-
 
 .panel > .panelhead,
 .panelhead {
@@ -200,9 +255,8 @@ h2, .panelhead h2 {
     color: #1d3557;
     font-size: 16px;
     font-weight: 800;
-    letter-spacing: .01em;
+    letter-spacing: 0.01em;
 }
-
 
 #clean .field-label {
     display: flex;
@@ -219,7 +273,7 @@ h2, .panelhead h2 {
     color: #1d3557;
     font-size: 15px;
     font-weight: 850;
-    letter-spacing: .01em;
+    letter-spacing: 0.01em;
     text-transform: none;
 }
 #clean .field-label small {
@@ -250,7 +304,6 @@ h2, .panelhead h2 {
     font-weight: 600;
 }
 
-
 #clean .checklist-meta-top {
     margin: 0 0 17px;
     padding: 0 0 15px;
@@ -276,48 +329,63 @@ h2, .panelhead h2 {
     color: #7b8798;
 }
 
-
 #clean .station-chip,
 #clean .camera {
     border: 1px solid #dce4ef;
     background: #fff;
-    box-shadow: 0 2px 6px rgba(28, 53, 87, .07), 0 1px 2px rgba(28, 53, 87, .04);
-    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease, background .16s ease;
+    box-shadow:
+        0 2px 6px rgba(28, 53, 87, 0.07),
+        0 1px 2px rgba(28, 53, 87, 0.04);
+    transition:
+        transform 0.16s ease,
+        box-shadow 0.16s ease,
+        border-color 0.16s ease,
+        background 0.16s ease;
 }
 #clean .station-chip:hover,
 #clean .camera:hover {
     transform: translateY(-2px);
     border-color: #9bb8e8;
-    box-shadow: 0 5px 12px rgba(28, 53, 87, .12), 0 2px 4px rgba(28, 53, 87, .05);
+    box-shadow:
+        0 5px 12px rgba(28, 53, 87, 0.12),
+        0 2px 4px rgba(28, 53, 87, 0.05);
 }
 #clean .station-chip.selected {
     background: #eaf2ff;
     border: 1px solid #4d83ed;
     color: #174ea6;
-    box-shadow: inset 0 0 0 1px rgba(52, 117, 237, .12), 0 3px 8px rgba(37, 99, 235, .12);
+    box-shadow:
+        inset 0 0 0 1px rgba(52, 117, 237, 0.12),
+        0 3px 8px rgba(37, 99, 235, 0.12);
 }
 #clean .camera.selected {
     background: #eaf2ff;
     border-color: #4d83ed;
     color: #174ea6;
-    box-shadow: inset 0 0 0 1px rgba(52, 117, 237, .12), 0 3px 8px rgba(37, 99, 235, .12);
+    box-shadow:
+        inset 0 0 0 1px rgba(52, 117, 237, 0.12),
+        0 3px 8px rgba(37, 99, 235, 0.12);
 }
 #clean .station-chip:focus-visible,
 #clean .camera:focus-within {
-    outline: 3px solid rgba(52, 117, 237, .22);
+    outline: 3px solid rgba(52, 117, 237, 0.22);
     outline-offset: 2px;
 }
 
-
 button:not(.nav):not(.mobile-nav button) {
-    transition: transform .14s ease, box-shadow .14s ease, filter .14s ease;
+    transition:
+        transform 0.14s ease,
+        box-shadow 0.14s ease,
+        filter 0.14s ease;
 }
 button:not(.nav):not(.mobile-nav button):not(:disabled):hover {
-    box-shadow: 0 4px 9px rgba(25, 45, 75, .13), 0 1px 2px rgba(25, 45, 75, .07);
+    box-shadow:
+        0 4px 9px rgba(25, 45, 75, 0.13),
+        0 1px 2px rgba(25, 45, 75, 0.07);
 }
 button:not(.nav):not(.mobile-nav button):not(:disabled):active {
     transform: translateY(1px);
-    box-shadow: inset 0 2px 4px rgba(25, 45, 75, .12);
+    box-shadow: inset 0 2px 4px rgba(25, 45, 75, 0.12);
 }
 
 @media (max-width: 800px) {
@@ -339,8 +407,6 @@ button:not(.nav):not(.mobile-nav button):not(:disabled):active {
         transition: none !important;
     }
 }
-
-
 
 .panel > .panelhead,
 .panelhead,
@@ -381,7 +447,6 @@ button:not(.nav):not(.mobile-nav button):not(:disabled):active {
     padding: 12px 16px;
 }
 
-
 #clean .checklist-meta-top {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -405,7 +470,7 @@ button:not(.nav):not(.mobile-nav button):not(:disabled):active {
     color: #64748b;
     font-size: 11px;
     font-weight: 750;
-    letter-spacing: .07em;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
 }
 #clean .date-time-value {
@@ -468,14 +533,22 @@ button:not(.nav):not(.mobile-nav button):not(:disabled):active {
     color: #24364d;
     font-size: 14px;
     font-weight: 500;
-    box-shadow: 0 1px 3px rgba(16,35,63,.04);
+    box-shadow: 0 1px 3px rgba(16, 35, 63, 0.04);
 }
 #clean .cleaner-name-field input:focus {
-    outline: 2px solid rgba(37,99,235,.15);
+    outline: 2px solid rgba(37, 99, 235, 0.15);
     border-color: #7da5ef;
 }
 @media (max-width: 800px) {
-    #clean .checklist-meta-top { gap: 10px; }
-    #clean .cleaner-name-field { width: 100%; }
-    .panel > .panelhead, .panelhead, .panel > h2 { padding: 12px 14px; }
+    #clean .checklist-meta-top {
+        gap: 10px;
+    }
+    #clean .cleaner-name-field {
+        width: 100%;
+    }
+    .panel > .panelhead,
+    .panelhead,
+    .panel > h2 {
+        padding: 12px 14px;
+    }
 }
