@@ -512,11 +512,15 @@ async function saveCleaningReport(scope = "all") {
         if (scope !== "numbered") app.unnumbered = [];
         renderNoNumberList();
         renderCameraChecklist();
-        showToast(
-            matchingSessions.length
-                ? "Cleaning report merged successfully."
-                : "Cleaning report saved on this device."
-        );
+        const choice = await showAppDialog({
+            title: "Saved to History",
+            message: "View your saved report in History.",
+            buttons: [
+                { label: "View History", value: "history", className: "soft" },
+                { label: "Continue Cleaning", value: "continue", className: "primary" }
+            ]
+        });
+        if (choice?.value === "history") navigateTo("history");
     } catch (error) {
         console.error("Cleaning report save failed:", error);
         showToast("Unable to complete report saving. Check history before retrying.");
