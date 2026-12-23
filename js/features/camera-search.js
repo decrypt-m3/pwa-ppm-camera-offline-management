@@ -106,12 +106,6 @@ function setupSmartCameraSearch() {
     }
 
     search.addEventListener("camera-search-reset", reset);
-    search.addEventListener("camera-search-selected", () => {
-        if (!prefix || !input.value) return;
-        input.value = "";
-        search.value = composeCameraSearch(prefix, "");
-        suggestions.hidden = true;
-    });
     chip.addEventListener("click", clearPrefix);
     input.addEventListener("keydown", (event) => {
         if ((event.key === " " || event.key === "Enter") && acceptPrefixShortcut()) {
