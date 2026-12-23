@@ -62,6 +62,11 @@ function setCleaningMode(active) {
         toggle.textContent = active ? "Exit Cleaning Mode" : "Cleaning Mode";
         toggle.setAttribute("aria-pressed", String(active));
     }
+    const fullscreen = getElement("cleaningFullscreen");
+    if (fullscreen) fullscreen.hidden = !active || !document.fullscreenEnabled;
+    if (!active && document.fullscreenElement && fullscreen?.dataset.owned === "true") {
+        document.exitFullscreen().catch(() => {});
+    }
     if (active) navigateTo("clean");
 }
 
@@ -71,6 +76,25 @@ function setupCleaningMode() {
     toggle.addEventListener("click", () => {
         setCleaningMode(!document.body.classList.contains("cleaning-mode"));
     });
+    const fullscreen = getElement("cleaningFullscreen");
+    if (fullscreen) {
+        fullscreen.addEventListener("click", async () => {
+            try {
+                if (document.fullscreenElement) {
+                    await document.exitFullscreen();
+                } else {
+                    await document.documentElement.requestFullscreen();
+                    fullscreen.dataset.owned = "true";
+                }
+            } catch {
+                showToast("Fullscreen unavailable.");
+            }
+        });
+        document.addEventListener("fullscreenchange", () => {
+            fullscreen.textContent = document.fullscreenElement ? "Exit fullscreen" : "Fullscreen";
+            if (!document.fullscreenElement) delete fullscreen.dataset.owned;
+        });
+    }
     const mobile = navigator.userAgentData?.mobile ||
         /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
         (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
