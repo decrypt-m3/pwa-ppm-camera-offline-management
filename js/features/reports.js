@@ -76,16 +76,16 @@ function buildReportGroups() {
     return groups;
 }
 
-function generateCleaningReport(showPreview = true, refreshPreview = false) {
+function generateCleaningReport(showPreview = true, refreshPreview = false, scope = "all") {
     const app = window.ppmcamera;
     app.currentReport = null;
 
-    const unnumbered = app.unnumbered.map((row) => ({
+    const unnumbered = (scope === "numbered" ? [] : app.unnumbered).map((row) => ({
         location: row.location,
         count: row.count
     }));
 
-    const groups = buildReportGroups();
+    const groups = scope === "unnumbered" ? [] : buildReportGroups();
     // Preview only: an empty draft can display today's saved history.
     // Never use this fallback in saveCleaningReport or history editing.
     if (
@@ -366,13 +366,15 @@ function saveMergedSession(record, duplicateIds, snapshot) {
 
 let reportSaveInProgress = false;
 
-async function saveCleaningReport() {
+async function saveCleaningReport(scope = "all") {
+    if (!["all", "numbered", "unnumbered"].includes(scope)) scope = "all";
     if (quickEdit || quickBusy) return showToast("Apply or cancel quick edit first.");
     if (reportSaveInProgress) return;
     reportSaveInProgress = true;
     try {
         const app = window.ppmcamera;
-        generateCleaningReport(false);
+        if (app.editingSession) scope = "all";
+        generateCleaningReport(false, false, scope);
         const report = app.currentReport;
         if (!report) return;
         const editing = app.editingSession;
@@ -506,8 +508,8 @@ async function saveCleaningReport() {
             return;
         }
         await app.refreshData();
-        app.selectedCameraIds.clear();
-        app.unnumbered = [];
+        if (scope !== "unnumbered") app.selectedCameraIds.clear();
+        if (scope !== "numbered") app.unnumbered = [];
         renderNoNumberList();
         renderCameraChecklist();
         showToast(
