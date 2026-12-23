@@ -404,7 +404,7 @@ async function startApplication() {
             );
         }
 
-        if (inventoryStatus !== "missing-inventory") setupCleaningMode();
+        setupCleaningMode(inventoryStatus !== "missing-inventory");
 
         if ("serviceWorker" in navigator && location.protocol !== "file:") {
             setupAppUpdates().catch(console.error);
