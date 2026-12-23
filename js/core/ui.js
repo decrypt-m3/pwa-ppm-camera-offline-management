@@ -34,6 +34,7 @@ function getTodayDate() {
 }
 
 function navigateTo(viewName) {
+    if (viewName !== "clean") setCleaningMode(false);
     document.querySelectorAll(".view").forEach((view) => {
         view.classList.toggle("active", view.id === viewName);
     });
@@ -52,4 +53,26 @@ function navigateTo(viewName) {
 
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     updateScrollTopButton();
+}
+
+function setCleaningMode(active) {
+    document.body.classList.toggle("cleaning-mode", active);
+    const toggle = getElement("cleaningModeToggle");
+    if (toggle) {
+        toggle.textContent = active ? "Exit Cleaning Mode" : "Cleaning Mode";
+        toggle.setAttribute("aria-pressed", String(active));
+    }
+    if (active) navigateTo("clean");
+}
+
+function setupCleaningMode() {
+    const toggle = getElement("cleaningModeToggle");
+    if (!toggle) return;
+    toggle.addEventListener("click", () => {
+        setCleaningMode(!document.body.classList.contains("cleaning-mode"));
+    });
+    const mobile = navigator.userAgentData?.mobile ||
+        /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (mobile) setCleaningMode(true);
 }
