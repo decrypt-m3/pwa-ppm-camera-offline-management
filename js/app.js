@@ -262,7 +262,8 @@ function connectReportButtons() {
     getElement("copyReport").addEventListener("click", copyCleaningReport);
     getElement("sendReport").addEventListener("click", shareCleaningReport);
     getElement("closeReport").addEventListener("click", closeCleaningReport);
-    getElement("saveReport").addEventListener("click", saveCleaningReport);
+    getElement("saveReport").addEventListener("click", () => saveCleaningReport("numbered"));
+    getElement("saveNoNumberReport").addEventListener("click", () => saveCleaningReport("unnumbered"));
 }
 
 function connectManagementButtons() {
