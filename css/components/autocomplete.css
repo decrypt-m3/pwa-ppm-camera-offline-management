@@ -59,3 +59,16 @@
 .smart-camera-search [hidden] {
     display: none !important;
 }
+
+.section-save {
+    display: block;
+    width: 100%;
+    min-height: 56px;
+    margin-top: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.cleaning-mode #generate {
+    display: none;
+}
