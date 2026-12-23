@@ -42,6 +42,8 @@ const APP_FILES = [
     "./js/features/swipe.js",
     "./css/pages/calendar.css",
     "./js/features/calendar.js",
+    "./css/components/autocomplete.css",
+    "./js/features/camera-search.js",
     "./js/app.js"
 ];
 
