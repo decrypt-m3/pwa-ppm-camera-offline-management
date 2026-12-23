@@ -70,7 +70,7 @@ function setCleaningMode(active) {
     if (active) navigateTo("clean");
 }
 
-function setupCleaningMode() {
+function setupCleaningMode(autoStart = true) {
     const toggle = getElement("cleaningModeToggle");
     if (!toggle) return;
     toggle.addEventListener("click", () => {
@@ -98,5 +98,5 @@ function setupCleaningMode() {
     const mobile = navigator.userAgentData?.mobile ||
         /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
         (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    if (mobile) setCleaningMode(true);
+    if (autoStart && mobile) setCleaningMode(true);
 }
