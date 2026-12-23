@@ -423,8 +423,12 @@ function renderCameraChecklist() {
                 return;
             }
             rememberChecklistSelection();
-            if (checkbox.checked) app.selectedCameraIds.add(checkbox.dataset.camera);
-            else app.selectedCameraIds.delete(checkbox.dataset.camera);
+            if (checkbox.checked) {
+                app.selectedCameraIds.add(checkbox.dataset.camera);
+                getElement("cameraSearch").dispatchEvent(new Event("camera-search-selected"));
+            } else {
+                app.selectedCameraIds.delete(checkbox.dataset.camera);
+            }
             renderCameraChecklist();
             refreshOpenReportPreview();
         };
