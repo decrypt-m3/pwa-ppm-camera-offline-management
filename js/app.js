@@ -89,7 +89,7 @@ function connectNavigation() {
 
 // Keep search results in view after the mobile keyboard closes.
 function setupCameraSearchDismissal() {
-    const search = getElement("cameraSearch");
+    const search = getElement("cameraSearchEntry") || getElement("cameraSearch");
     const viewport = window.visualViewport || window;
     const height = () => window.visualViewport?.height || window.innerHeight;
     const isEditing = (element) =>
@@ -158,7 +158,7 @@ function setupCameraSearchDismissal() {
         if (event.target !== search && isEditing(event.target)) cancel();
     });
     document.addEventListener("click", (event) => {
-        if (!session || search.contains(event.target)) return;
+        if (!session || search.contains(event.target) || event.target.closest(".smart-camera-search")) return;
         if (isEditing(event.target) || event.target.closest("label, [data-view], [data-go]")) {
             cancel();
             return;
@@ -216,6 +216,7 @@ function connectChecklistButtons() {
         renderCameraChecklist();
         refreshOpenReportPreview();
     });
+    setupSmartCameraSearch();
     setupCameraSearchDismissal();
 
     setupCameraCarousel();
@@ -243,7 +244,7 @@ function connectChecklistButtons() {
 
         rememberChecklistSelection();
 
-        getElement("cameraSearch").value = "";
+        resetCameraSearch();
 
         app.selectedStationIds.clear();
         app.selectedCameraIds.clear();
