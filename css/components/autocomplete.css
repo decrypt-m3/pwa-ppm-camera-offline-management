@@ -72,3 +72,39 @@
 .cleaning-mode #generate {
     display: none;
 }
+
+.cleaning-mode .sidebar,
+.cleaning-mode .mobile-nav,
+.cleaning-mode #clean .dashboard-back,
+.cleaning-mode #clean .pagehead .eyebrow,
+.cleaning-mode #clean .pagehead .muted,
+.cleaning-mode #clean .reportbar small {
+    display: none;
+}
+
+.cleaning-mode .layout {
+    display: block;
+}
+
+.cleaning-mode main {
+    width: 100%;
+    max-width: none;
+    margin-inline: auto;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.cleaning-mode #clean .pagehead {
+    margin-bottom: 8px;
+}
+
+.cleaning-mode #clean .pagehead h1 {
+    font-size: 1.25rem;
+}
+
+#cleaningModeToggle {
+    min-height: 44px;
+}
+
+.smart-camera-search #cameraSearch[hidden] {
+    display: none !important;
+}
