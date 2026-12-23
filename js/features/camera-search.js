@@ -58,13 +58,21 @@ function setupSmartCameraSearch() {
         search.value = value;
         suggestions.hidden = true;
         search.focus();
-        search.setSelectionRange(value.length, value.length);
+        if (search.type === "search" || search.type === "text") {
+            search.setSelectionRange(value.length, value.length);
+        }
         search.dispatchEvent(new Event("input", { bubbles: true }));
     }
 
     chip.addEventListener("click", clearPrefix);
     search.addEventListener("keydown", (event) => {
         if (prefix && event.key === "Backspace" && search.value === prefix) {
+            event.preventDefault();
+            clearPrefix();
+        }
+    });
+    search.addEventListener("beforeinput", (event) => {
+        if (prefix && event.inputType === "deleteContentBackward" && search.value === prefix) {
             event.preventDefault();
             clearPrefix();
         }
