@@ -84,6 +84,7 @@ function renderHistory() {
                             <span class="tag">${countSessionCameras(session)} cameras</span>
                             <button class="smallbtn" data-copy-cameras="${session.id}" type="button">Copy cameras</button>
                             <button class="smallbtn" data-copy-session="${session.id}" type="button">Copy</button>
+                            <button class="smallbtn" data-whatsapp-session="${escapeHtml(session.id)}" type="button">Send to WhatsApp</button>
                             <button class="smallbtn" data-edit-session="${session.id}" type="button">Edit</button>
                             <button class="smallbtn del history-delete" data-delete-session="${session.id}" type="button">Delete</button>
                         </div>
@@ -129,6 +130,14 @@ function renderHistory() {
             if (!session) return;
             await copyText(formatCleaningReport(session));
             showToast("Saved report copied.");
+        };
+    });
+
+    document.querySelectorAll("[data-whatsapp-session]").forEach((button) => {
+        button.onclick = () => {
+            const session = app.sessions.find((item) => item.id === button.dataset.whatsappSession);
+            if (!session) return;
+            window.open("https://wa.me/?text=" + encodeURIComponent(formatCleaningReport(session)), "_blank", "noopener,noreferrer");
         };
     });
 
