@@ -307,17 +307,6 @@ function renderCameraChecklist() {
     }
 
     checklistSignature = signature;
-    //   const grid = getElement("cameraGrid");
-    //   const signature = blocks
-    //     .map(
-    //       (block) =>
-    //         block.station.id +
-    //         ":" +
-    //         block.items.map((item) => item.camera.id).join(","),
-    //     )
-    //     .join("|");
-    //   const keepScroll = signature === checklistSignature ? grid.scrollTop : 0;
-    //   checklistSignature = signature;
 
     const cameraHtml = ({ camera, kept }) => {
         const saved = !kept && savedIds.has(camera.id);
