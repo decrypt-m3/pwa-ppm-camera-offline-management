@@ -5,11 +5,13 @@ function showAppDialog({
     message = "",
     inputValue = null,
     inputPlaceholder = "",
-    buttons = []
+    buttons = [],
+    dismissible = true
 }) {
     return new Promise((resolve) => {
         const dialog = document.createElement("dialog");
         dialog.className = "app-dialog";
+        dialog.setAttribute("aria-label", title);
         const inputMarkup =
             inputValue === null
                 ? ""
@@ -40,10 +42,14 @@ function showAppDialog({
         });
         dialog.addEventListener("cancel", (event) => {
             event.preventDefault();
-            finish(null);
+            if (dismissible) finish(null);
         });
         dialog.addEventListener("click", (event) => {
-            if (event.target === dialog) finish(null);
+            if (dismissible && event.target === dialog) {
+                const bounds = dialog.getBoundingClientRect();
+                if (event.clientX < bounds.left || event.clientX > bounds.right ||
+                    event.clientY < bounds.top || event.clientY > bounds.bottom) finish(null);
+            }
         });
         document.body.appendChild(dialog);
         dialog.showModal();
@@ -89,4 +95,21 @@ async function appPrompt(message, initialValue = "", title = "Enter details") {
         ]
     });
     return result?.value === true ? result.input : null;
+}
+
+async function appAlert(message, title = "Notice") {
+    await showAppDialog({
+        title,
+        message,
+        buttons: [{ label: "OK", value: true, className: "primary" }]
+    });
+}
+
+async function appError(message, title = "Error") {
+    await showAppDialog({
+        title,
+        message,
+        dismissible: false,
+        buttons: [{ label: "OK", value: true, className: "primary" }]
+    });
 }
