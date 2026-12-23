@@ -425,7 +425,6 @@ function renderCameraChecklist() {
             rememberChecklistSelection();
             if (checkbox.checked) {
                 app.selectedCameraIds.add(checkbox.dataset.camera);
-                getElement("cameraSearch").dispatchEvent(new Event("camera-search-selected"));
             } else {
                 app.selectedCameraIds.delete(checkbox.dataset.camera);
             }
