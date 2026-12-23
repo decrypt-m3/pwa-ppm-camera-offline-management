@@ -91,15 +91,38 @@ function setupSmartCameraSearch() {
         input.focus();
     }
 
+    function acceptPrefixShortcut() {
+        if (prefix) return false;
+        const query = input.value.trim().toUpperCase();
+        if (!/^[A-Z]+$/.test(query)) return false;
+        const app = window.ppmcamera;
+        const matches = getCameraPrefixes(app.cameras, app.selectedStationIds)
+            .filter((value) => value.startsWith(query));
+        const match = matches.find((value) => value === query)
+            || (matches.length === 1 ? matches[0] : null);
+        if (!match) return false;
+        choosePrefix(match);
+        return true;
+    }
+
     search.addEventListener("camera-search-reset", reset);
     chip.addEventListener("click", clearPrefix);
     input.addEventListener("keydown", (event) => {
+        if ((event.key === " " || event.key === "Enter") && acceptPrefixShortcut()) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return;
+        }
         if (prefix && event.key === "Backspace" && !input.value) {
             event.preventDefault();
             clearPrefix();
         }
     });
     input.addEventListener("beforeinput", (event) => {
+        if (event.inputType === "insertText" && event.data === " " && acceptPrefixShortcut()) {
+            event.preventDefault();
+            return;
+        }
         if (prefix && event.inputType === "deleteContentBackward" && !input.value) {
             event.preventDefault();
             clearPrefix();
