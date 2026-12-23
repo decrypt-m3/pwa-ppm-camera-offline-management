@@ -212,7 +212,7 @@ async function startEditingSession(sessionId) {
 
     getElement("cleanDate").value = session.date;
 
-    getElement("cameraSearch").value = "";
+    resetCameraSearch();
     getElement("reportPanel").classList.add("hidden");
 
     navigateTo("clean");
